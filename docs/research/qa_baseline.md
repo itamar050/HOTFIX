@@ -83,3 +83,10 @@ through the floor. This happened when I placed the player at x 2950 on stage 3.
   pass. The bot runs in progress were not finished. The bot has no jump logic, so these runs
   mostly show where it got stuck.
 - Pause menu, tally, game over, continue and ending screens were not screenshotted.
+
+## Addendum: late autoplay results (bot, real key input, no jumps unless stuck)
+
+- Stage 1 OPEN OFFICE: game over at x 1759 (pit at x 1712-1760), 9 KOs, max combo 11. Not jump-tested.
+- Stage 3 THE CLOUD: game over in the arena at x 3832 (lock on, 1 enemy left), 21 KOs, max combo 10, 9694 frames. Boss not reached. Cause of death not inspected.
+- Stage 2 SERVER FARM and stage 4 THE CORE: game over by pit falls near x 650-720.
+- No console or page errors in any run.
