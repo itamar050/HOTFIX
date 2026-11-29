@@ -15,13 +15,9 @@ G.Stages.push({
   ],
   npcs: [{
     who: 'priya', gift: 'coffee', lines: [
-      ['priya', 'Alex! The bots are rioting! Quick refresher from onboarding:'],
-      ['priya', 'Z jumps, X attacks. Land a hit and keep pressing X to chain a 4-hit combo.'],
-      ['priya', 'UP + X is an uppercut. In the air, DOWN + X is a dive kick. SHIFT dashes, and X while dashing is a dash strike!'],
-      ['priya', 'DOWN + X is a low kick - hit twice for a sweep. Great on virus blobs! Walk into an enemy to grab it: X to knee, BACK + X to throw.'],
-      ['priya', 'When your FOCUS bar is full, C unleashes a HOTFIX that hits everything around you. Without focus it costs health!'],
+      ['priya', 'Alex! The bots are rioting! Z jumps, X attacks: keep tapping X for a 4-hit combo. UP+X uppercut, SHIFT dash!'],
       ['alex', 'You memorized the whole onboarding doc?'],
-      ['priya', 'Somebody had to. Here, take a coffee!'],
+      ['priya', 'Somebody had to. Full FOCUS bar? C unleashes a HOTFIX (empty, it costs health). Take a coffee!'],
     ],
   }],
   arenas: [
