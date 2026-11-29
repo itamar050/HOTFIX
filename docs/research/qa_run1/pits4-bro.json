@@ -1,0 +1,66 @@
+{
+  "stage": 4,
+  "hero": "bro",
+  "errors": [],
+  "probe": {
+    "hero": "bro",
+    "levelW": 3616,
+    "pits": [
+      {
+        "x0": 656,
+        "x1": 960,
+        "width": 304,
+        "leftY": 208,
+        "rightY": 208,
+        "plats": [
+          "V@664",
+          "H@824"
+        ],
+        "trials": [
+          {
+            "mode": "standing jump, hold Z",
+            "ok": false,
+            "x": 753,
+            "y": 280
+          },
+          {
+            "mode": "standing jump, tap Z",
+            "ok": false,
+            "x": 723,
+            "y": 283
+          },
+          {
+            "mode": "walk 40px then jump, hold Z",
+            "ok": false,
+            "x": 854,
+            "y": 282
+          },
+          {
+            "mode": "run 100px then jump, hold Z",
+            "ok": false,
+            "x": 851,
+            "y": 280
+          },
+          {
+            "mode": "run 100px then jump, tap Z",
+            "ok": false,
+            "x": 792,
+            "y": 282
+          },
+          {
+            "mode": "sprint 220px then jump, hold Z",
+            "ok": false,
+            "x": 851,
+            "y": 280
+          },
+          {
+            "mode": "dash + jump, hold Z",
+            "ok": false,
+            "x": 954,
+            "y": 282
+          }
+        ]
+      }
+    ]
+  }
+}

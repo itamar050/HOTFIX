@@ -1,0 +1,63 @@
+{
+  "stage": 1,
+  "hero": "girl",
+  "errors": [],
+  "probe": {
+    "hero": "girl",
+    "levelW": 3808,
+    "pits": [
+      {
+        "x0": 1712,
+        "x1": 1760,
+        "width": 48,
+        "leftY": 200,
+        "rightY": 208,
+        "plats": [],
+        "trials": [
+          {
+            "mode": "standing jump, hold Z",
+            "ok": true,
+            "x": 1803,
+            "y": 208
+          },
+          {
+            "mode": "standing jump, tap Z",
+            "ok": true,
+            "x": 1765,
+            "y": 208
+          },
+          {
+            "mode": "walk 40px then jump, hold Z",
+            "ok": true,
+            "x": 1857,
+            "y": 208
+          },
+          {
+            "mode": "run 100px then jump, hold Z",
+            "ok": true,
+            "x": 1855,
+            "y": 208
+          },
+          {
+            "mode": "run 100px then jump, tap Z",
+            "ok": true,
+            "x": 1808,
+            "y": 208
+          },
+          {
+            "mode": "sprint 220px then jump, hold Z",
+            "ok": true,
+            "x": 1902,
+            "y": 208
+          },
+          {
+            "mode": "dash + jump, hold Z",
+            "ok": true,
+            "x": 1983,
+            "y": 208
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,196 @@
+{
+  "stage": 3,
+  "stageName": "THE CLOUD",
+  "boss": true,
+  "hero": "girl",
+  "difficulty": "default",
+  "seed": 1,
+  "outcome": "clear",
+  "cleared": true,
+  "simSeconds": 24.8,
+  "wallSeconds": 1.2,
+  "totalWallSeconds": 4.7,
+  "attempts": 1,
+  "gameovers": [],
+  "deaths": [],
+  "arenas": [],
+  "boss_fight": {
+    "attempt": 1,
+    "start": 133,
+    "startT": 2.2,
+    "name": "SPAGHETTI.EXE",
+    "type": "spag",
+    "end": null,
+    "seconds": 17.1,
+    "defeated": true,
+    "minPlayerHp": 76,
+    "hpFrac": 0
+  },
+  "arenaDefs": [],
+  "bossArenaX0": null,
+  "maxAttackers": 1,
+  "maxAttackersAt": {
+    "t": 9.7,
+    "x": 4488,
+    "types": [
+      "spag/dipW"
+    ]
+  },
+  "attackerHist": {
+    "0": 912,
+    "1": 576
+  },
+  "fps": {
+    "rafFps": 59.9,
+    "simStepsPerSec": 59.9,
+    "frameMsAvg": 0.82,
+    "frameMsP95": 1.4,
+    "frameMsMax": 2.8,
+    "headroomFps": 1220
+  },
+  "softlockCandidates": [],
+  "maxX": 4536,
+  "levelWidth": 4544,
+  "minHp": 76,
+  "errors": [],
+  "botErrors": [],
+  "events": [
+    {
+      "t": 0,
+      "msg": "boss setup",
+      "x": 4304,
+      "arenaX0": 4224
+    },
+    {
+      "t": 2.2,
+      "msg": "boss fight starts",
+      "boss": "spag"
+    },
+    {
+      "t": 19.3,
+      "msg": "boss defeated",
+      "s": 17.1
+    },
+    {
+      "t": 24.8,
+      "msg": "stage clear"
+    }
+  ],
+  "stats": {
+    "kos": 0,
+    "score": 10820,
+    "maxCombo": 24,
+    "lives": 3,
+    "hp": 76
+  },
+  "actions": {
+    "jumps": 9,
+    "dashes": 9,
+    "attacks": 126,
+    "specials": 2
+  },
+  "screenshots": [
+    "s3b-girl-0002s-boss_fight_starts.png",
+    "s3b-girl-0019s-boss_defeated.png",
+    "s3b-girl-0025s-stage_clear.png"
+  ],
+  "gif": null,
+  "trace": [
+    {
+      "t": 2,
+      "x": 4536,
+      "y": 208,
+      "hp": 95,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 4,
+      "x": 4458,
+      "y": 161,
+      "hp": 95,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 6,
+      "x": 4460,
+      "y": 195,
+      "hp": 87,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 8,
+      "x": 4381,
+      "y": 208,
+      "hp": 76,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 10,
+      "x": 4503,
+      "y": 161,
+      "hp": 76,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 12,
+      "x": 4357,
+      "y": 208,
+      "hp": 76,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 14,
+      "x": 4261,
+      "y": 208,
+      "hp": 76,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 16,
+      "x": 4266,
+      "y": 208,
+      "hp": 76,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 18,
+      "x": 4266,
+      "y": 208,
+      "hp": 76,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 20,
+      "x": 4262,
+      "y": 208,
+      "hp": 76,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 22,
+      "x": 4262,
+      "y": 208,
+      "hp": 76,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 24,
+      "x": 4262,
+      "y": 208,
+      "hp": 76,
+      "lives": 3,
+      "lock": true
+    }
+  ]
+}
