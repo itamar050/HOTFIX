@@ -19,10 +19,29 @@ The game stays a single-plane platformer/brawler hybrid (no depth lane).
 - **Playtest harness** (tools/playtest.js): a bot that walks, jumps, fights; stage/boss skip;
   console error capture; screenshots and GIFs; used by testers and the gamer panel every batch.
 
-## Batch 2: enemies and weapons
-New original enemies (Intern Rusher, Cable Tangler, Phishing Mail, Rival Engineer first; later
-Patch Panel Bruiser, Ping Pong, Load Balancer, Shredder Cart), tier-2 variants, weapons from
-breakables (cable whip, keyboard club, thrown USB stick), throwing enemies into hazards.
+## Batch 1 result (v1.3.0)
+All 8 stage runs and 4 boss runs cleared by the QA bot, max 2 attackers, no errors. Gamer panel
+feedback: `panel_batch1/` (casual, veteran, speedrunner, newcomer).
+
+## Batch 2: readability, exploits and scoring, first new enemies (from the panel)
+- **Readability/onboarding** (casual + newcomer): a "!" icon over an enemy's head during its
+  windup (shape, not only colour); first-time tips (low kick/sweep, grab, drop-through, the
+  owed-health special); Controls in the pause menu; boss HP bar at the top next to the
+  player's; outlines on red-on-red text; enemies stand out on the stage 3-4 backgrounds;
+  options: reduce flash/shake, explain difficulty.
+- **Exploits and scoring** (speedrunner): stomp/dive refresh air moves once per airtime only;
+  grab knees/throws/enemy-into-enemy count combo once per target; the special's owed refund
+  only from hits after the special (not from the special's own burst) plus a short cooldown;
+  stage grade S/A/B/C on the tally from time vs par, max combo and damage taken; time bonus
+  rebalanced so moving fast beats milking.
+- **Enemies** (veteran + research): Intern Rusher (charger) and Cable Tangler (grabber);
+  thrown enemies knock down the enemies they hit.
+- **Balance:** Code Girl on stage 4 (bot ended at 8 HP), a heal/checkpoint between N.E.X.U.S.
+  phases.
+
+## Batch 2b: weapons
+Weapons from breakables (cable whip, keyboard club, thrown USB stick), tier-2 enemy variants,
+throwing enemies into hazards, remaining new enemies.
 
 ## Batch 3: stages
 One set piece per stage (stage 2 elevator fight, stage 3 Packet Rush auto-scroll, stage 4
@@ -30,6 +49,7 @@ Rollback gauntlet), mid-bosses in stages 2-4, a Bug Bash bonus stage, varied are
 wave composition that escalates by mix rather than count.
 
 ## Batch 4: bosses
+Veteran panel: an arena-changing move per boss + desperation move, Chad too easy.
 One gimmick each, punish window >= 1 s, phases that change behaviour, a desperation move at ~25%
 HP; per-boss changes from `levels_enemies_bosses.md`; N.E.X.U.S. third "root access" beat.
 
