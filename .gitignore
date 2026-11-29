@@ -4,3 +4,4 @@ out/
 art/preview/
 __pycache__/
 godot/.godot/
+.claude/
