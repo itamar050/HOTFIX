@@ -98,7 +98,7 @@
           this.face = Math.sign(d) || this.face; this.vx = this.face * (fast ? 1.6 : 1.2);
           if (ad < 40) { this.setState('jabW'); this.vx = 0; } else if (this.t > 60) this.setState('idle');
           break;
-        case 'jabW': this.vx = 0; this.telegraph = this.t > 8; if (this.t >= 16) { this.setState('jab'); this.vx = this.face * 2; } break;
+        case 'jabW': this.vx = 0; this.telegraph = true; if (this.t === 1) G.Audio.sfx('warn'); if (this.t >= 16) { this.setState('jab'); this.vx = this.face * 2; } break;
         case 'jab':
           this.vx = U.approach(this.vx, 0, 0.2);
           if (this.t < 8 && !this.hitDone && this.hitPlayer(w, this.front(4, -48, 28, 16), { dmg: 10, kb: 3, kby: -3, knock: true })) this.hitDone = true;
@@ -129,7 +129,8 @@
           }
           if (this.t >= 24 * (fast ? 4 : 3) + 10) this.setState('idle');
           break;
-        case 'slamW': this.vx = 0; this.telegraph = true; if (this.t >= 14) { this.setState('slamAir'); this.vy = -9; this.onGround = false; this.vx = U.clamp(d / 48, -3.2, 3.2); G.Audio.sfx('jump'); } break;
+        case 'slamW': this.vx = 0; this.telegraph = true; if (this.t === 1) G.Audio.sfx('warn'); if (this.t >= 30) { // 12 damage landing: 30 frame tell
+           this.setState('slamAir'); this.vy = -9; this.onGround = false; this.vx = U.clamp(d / 48, -3.2, 3.2); G.Audio.sfx('jump'); } break;
         case 'slamAir':
           if (this.onGround && this.t > 5) {
             this.setState('slamLand'); this.vx = 0; w.shake(8); G.Audio.sfx('heavy');
@@ -185,7 +186,8 @@
           if (this.walkTo(tx, fast ? 1.2 : 0.8) || this.t > 120) this.setState('idle');
           break;
         }
-        case 'cableW': this.vx = 0; this.telegraph = this.t > 10; if (this.t === 1) G.Audio.sfx('warn'); if (this.t >= (fast ? 22 : 30)) { this.setState('cable'); G.Audio.sfx('zap'); } break;
+        case 'cableW': this.vx = 0; this.telegraph = true; if (this.t === 1) G.Audio.sfx('warn'); if (this.t >= 30) { // 12 damage: 30 frame tell, also when fast
+             this.setState('cable'); G.Audio.sfx('zap'); } break;
         case 'cable': {
           const ext = 150, out = 14, hold = 8;
           this.cable = this.t < out ? ext * this.t / out : this.t < out + hold ? ext : Math.max(0, ext * (1 - (this.t - out - hold) / out));
@@ -204,7 +206,7 @@
           }
           if (this.t >= 14 * (fast ? 6 : 4) + 40) this.setState('idle');
           break;
-        case 'laserW': this.vx = 0; this.face = Math.sign(d) || this.face; this.telegraph = this.t > 20; if (this.t === 1) G.Audio.sfx('warn');
+        case 'laserW': this.vx = 0; this.face = Math.sign(d) || this.face; this.telegraph = true; if (this.t === 1) G.Audio.sfx('warn');
           if (this.t >= 40) {
             this.setState('laser');
             const x0 = this.face > 0 ? this.x + 20 : this.arena.x0, x1 = this.face > 0 ? this.arena.x1 : this.x - 20;
@@ -319,7 +321,7 @@
           break;
         case 'dipW':
           hover(this.x < mid ? A.x0 + 40 : A.x1 - 40, A.gy - 90, 0.06);
-          this.telegraph = this.t > 30;
+          this.telegraph = true; if (this.t === 1) G.Audio.sfx('warn');
           if (this.t >= 50) { this.setState('dip'); this.dipFrom = this.x; this.dipDir = this.x < mid ? 1 : -1; G.Audio.sfx('roar'); }
           break;
         case 'dip': {

@@ -4,12 +4,66 @@
 (() => {
   const U = G.u;
 
+  // ---- G.Tokens: attack tokens, wave cap and spawn grace -----------------------------------
+  // At most Tokens.MAX regular enemies may be in windup/attack at once (all types, bosses are
+  // exempt but their minions are not). An enemy asks `this.canAttack(w)` before it starts an
+  // attack and keeps its spacing when the answer is no. Tokens are not stored: they are derived
+  // every time from the enemies' own states (Enemy.isAttacking), so a hurt, grabbed or dead
+  // enemy gives its token back by itself and nothing can leak.
+  // The 5-alive cap per wave is done by wrapping World.spawnArena (see install()): extra
+  // spawns wait in w.pendingSpawns and come in when others die. No world.js change needed.
+  const Tokens = {
+    MAX: 2, GRACE: 40, CAP: 5, DELAY: 18,
+    attackers(w, except) {
+      let n = 0;
+      for (const e of w.enemies) if (e !== except && !e.isBoss && e.isAttacking()) n++;
+      return n;
+    },
+    free(w, e) { return this.attackers(w, e) < this.MAX; },
+    // regular enemies alive in an arena (mini blobs and dying enemies do not count)
+    alive(w, arena) {
+      let n = 0;
+      for (const e of w.enemies) if (e.inArena && e.arena === arena && !e.isBoss && !e.mini && !e.dead && !e.dying) n++;
+      return n;
+    },
+    flush(w) {
+      const q = w.pendingSpawns;
+      if (!q || !q.length) return;
+      if (w.clearT !== undefined) { q.length = 0; return; } // boss is down: no more minions
+      while (q.length) {
+        const n = this.alive(w, q[0].arena);
+        if (n >= this.CAP) break;
+        if (n > 0 && w.time - (w.lastPendingSpawn || -99) < this.DELAY) break;
+        const s = q.shift();
+        w.lastPendingSpawn = w.time;
+        this.rawSpawn.call(w, s.type, s.side, s.arena);
+      }
+    },
+    install() {
+      if (!G.World || G.World.prototype.tokensInstalled) return;
+      const P = G.World.prototype, spawn = P.spawnArena, upd = P.updateArenas;
+      P.tokensInstalled = true;
+      Tokens.rawSpawn = spawn;
+      P.spawnArena = function (type, side, arena) {
+        if (Tokens.alive(this, arena) >= Tokens.CAP || (this.pendingSpawns && this.pendingSpawns.length)) {
+          (this.pendingSpawns = this.pendingSpawns || []).push({ type, side, arena });
+          return null;
+        }
+        return spawn.call(this, type, side, arena);
+      };
+      P.updateArenas = function () { Tokens.flush(this); return upd.call(this); };
+    },
+  };
+  G.Tokens = Tokens;
+  addEventListener('load', () => Tokens.install());
+
   class Enemy {
     constructor(x, y, o = {}) {
       this.x = x; this.y = y; this.w = o.w || 14; this.h = o.h || 36;
       this.vx = 0; this.vy = 0; this.face = -1; this.onGround = false;
       this.hp = this.maxHp = o.hp || 10;
       this.name = o.name || 'BUG';
+      this.age = 0; this.atkStates = []; // frames since waking; states that hold an attack token
       this.state = 'idle'; this.t = 0; this.flash = 0; this.inv = 0; this.atkCd = 40 + Math.random() * 40;
       this.isEnemy = true; this.team = 'enemy'; this.z = 2; this.active = false;
       this.score = o.score || 100; this.style = o.style;
@@ -33,8 +87,9 @@
     }
 
     update(w) {
+      Tokens.install();
       if (!this.wake(w)) return;
-      this.t++;
+      this.t++; this.age++;
       if (this.flash > 0) this.flash--;
       if (this.inv > 0) this.inv--;
       if (this.atkCd > 0) this.atkCd--;
@@ -57,6 +112,12 @@
     }
 
     ai() {}
+
+    // attack tokens / telegraph (see G.Tokens)
+    isAttacking() { return this.active && !this.dead && !this.dying && this.atkStates.includes(this.state); }
+    canAttack(w) { return this.age >= Tokens.GRACE && Tokens.free(w, this); }
+    // enter a windup state with the uniform tell: red flash for the whole windup + warn sound
+    windup(state) { this.setState(state); this.vx = 0; this.telegraph = true; G.Audio.sfx('warn'); }
 
     // helpers for AI
     dist(w) { return w.player.x - this.x; }
@@ -190,6 +251,7 @@
     constructor(x, y) {
       super(x, y, { hp: 16, name: 'GLITCHBOT', style: 'bot', score: 100, speed: 0.95 });
       this.poses = { windup: 'windup', attack: 'punch', recover: 'punch' };
+      this.atkStates = ['windup', 'attack'];
       this.debris = ['#a3abc4', '#5d657e', G.C.magenta]; this.bitColor = G.C.magenta;
     }
     ai(w) {
@@ -199,16 +261,17 @@
         case 'idle': case 'walk': {
           if (p.state === 'dead') { this.vx = U.approach(this.vx, 0, 0.2); this.state = 'idle'; break; }
           this.face = Math.sign(d) || this.face;
-          const crowd = this.crowd(w), want = 22 + crowd * 28;
+          // no token (or still in spawn grace): hang back instead of piling in
+          const crowd = this.crowd(w), can = this.atkCd <= 0 && this.canAttack(w), want = 22 + crowd * 28 + (this.atkCd <= 0 && !can ? 22 : 0);
           if (ad > want + 4) {
             if (this.ledge(w, this.face)) { this.vx = 0; this.state = 'idle'; }
             else { this.vx = U.approach(this.vx, this.face * this.speed, 0.15); this.state = 'walk'; }
           } else if (ad < want - 12) { this.vx = U.approach(this.vx, -this.face * this.speed * 0.6, 0.15); this.state = 'walk'; }
           else { this.vx = U.approach(this.vx, 0, 0.3); this.state = 'idle'; }
-          if (ad < 32 && Math.abs(p.y - this.y) < 18 && this.atkCd <= 0 && crowd === 0) { this.setState('windup'); this.vx = 0; }
+          if (ad < 32 && Math.abs(p.y - this.y) < 18 && this.atkCd <= 0 && crowd === 0 && can) this.windup('windup');
           break;
         }
-        case 'windup': this.vx = 0; this.telegraph = this.t > 12; if (this.t >= 20) { this.setState('attack'); this.vx = this.face * 1.5; } break;
+        case 'windup': this.vx = 0; this.telegraph = true; if (this.t >= 20) { this.setState('attack'); this.vx = this.face * 1.5; } break;
         case 'attack':
           this.vx = U.approach(this.vx, 0, 0.2);
           if (this.t <= 6 && !this.hitDone) { if (this.hitPlayer(w, this.front(2, -32, 20, 12), { dmg: 7, kb: 2 })) this.hitDone = true; }
@@ -230,24 +293,38 @@
   class Blob extends Enemy {
     constructor(x, y, mini) {
       super(x, y, { hp: mini ? 4 : 9, name: mini ? 'MINI VIRUS' : 'VIRUS BLOB', score: mini ? 50 : 120, w: mini ? 14 : 22, h: mini ? 12 : 18, grabbable: false, kbMul: 1.2 });
+      this.atkStates = ['windup', 'attack'];
       this.mini = mini; this.contact = mini ? 4 : 6; this.contactAir = true; this.hopT = U.randi(20, 60); this.squash = 0;
       this.debris = [G.C.green, G.C.greenD, G.C.lime]; this.bitColor = G.C.lime;
     }
     ai(w) {
-      const d = this.dist(w);
+      const d = this.dist(w), ad = Math.abs(d);
+      this.telegraph = false;
       if (this.onGround) {
         this.vx = U.approach(this.vx, 0, 0.3);
         if (this.squash > 0) this.squash--;
-        if (--this.hopT <= 0 && w.player.state !== 'dead') {
+        if (this.state === 'attack') this.state = 'idle'; // landed
+        if (this.state === 'windup') {
+          this.telegraph = true; this.vx = 0;
+          if (this.t >= 18) this.hop(true);
+        } else if (this.state === 'idle' && this.hopT > 0) this.hopT--;
+        if (this.state === 'idle' && this.hopT <= 0 && w.player.state !== 'dead') {
           this.face = Math.sign(d) || this.face;
-          if (!this.ledge(w, this.face) || Math.abs(d) < 40) {
-            this.vx = this.face * (this.mini ? 1.5 : 1.3) * U.rand(0.8, 1.2);
-            this.vy = this.mini ? -3 : -3.4; this.onGround = false;
-          }
-          this.hopT = U.randi(this.mini ? 50 : 65, this.mini ? 80 : 100);
+          if (!this.ledge(w, this.face) || ad < 40) {
+            if (ad < 100 && Math.abs(w.player.y - this.y) < 60) {
+              // a hop at the player is an attack: needs a token and shows a crouch flash
+              if (this.canAttack(w)) this.windup('windup');
+            } else this.hop(false);
+          } else this.hopT = 20;
         }
       }
       if (this.justLanded) this.squash = 6;
+    }
+    hop(attack) {
+      this.vx = this.face * (this.mini ? 1.5 : 1.3) * U.rand(0.8, 1.2);
+      this.vy = this.mini ? -3 : -3.4; this.onGround = false;
+      this.setState(attack ? 'attack' : 'idle');
+      this.hopT = U.randi(this.mini ? 50 : 65, this.mini ? 80 : 100);
     }
     onDeath(w) {
       if (this.mini) return;
@@ -270,6 +347,7 @@
   class Manager extends Enemy {
     constructor(x, y) {
       super(x, y, { hp: 26, name: 'MIDDLE MANAGER', style: 'manager', score: 200, speed: 0.75 });
+      this.atkStates = ['windup', 'charge', 'throwW', 'throwR'];
       this.poses = { throwW: 'throwW', throwR: 'throwR', windup: 'windup', charge: 'bash', recover: 'stand', walkback: () => 'march' + (Math.floor(G.frame / 7) % 8) };
       this.debris = ['#ffffff', G.C.suit, '#f4b08a']; this.bitColor = '#ffffff';
     }
@@ -281,15 +359,17 @@
         case 'idle': case 'walk': case 'walkback':
           if (p.state === 'dead') { this.vx = 0; this.state = 'idle'; break; }
           this.face = Math.sign(d) || this.face;
-          if (ad < 34 && this.atkCd <= 0) { this.setState('windup'); this.vx = 0; break; }
+          const can = this.atkCd <= 0 && this.canAttack(w);
+          if (ad < 34 && can) { this.windup('windup'); break; }
           if (ad > 120) {
             if (this.ledge(w, this.face)) { this.vx = 0; this.state = 'idle'; }
             else { this.vx = U.approach(this.vx, this.face * this.speed, 0.1); this.state = 'walk'; }
           } else if (ad < 70 && !this.ledge(w, -this.face)) { this.vx = U.approach(this.vx, -this.face * this.speed * 0.8, 0.1); this.state = 'walkback'; }
           else { this.vx = U.approach(this.vx, 0, 0.2); this.state = 'idle'; }
-          if (this.atkCd <= 0 && ad < 200 && ad >= 34) { this.setState('throwW'); this.vx = 0; }
+          if (can && ad < 200 && ad >= 34) this.windup('throwW');
           break;
         case 'throwW':
+          this.telegraph = true;
           if (this.t >= 18) {
             const proj = new G.Projectile(this.x + this.face * 8, this.y - 34, { spr: G.Art.proj.memo(), vx: this.face * U.rand(2.4, 3.4), vy: -3.2, g: 0.15, dmg: 6, spin: true, hittable: true });
             w.add(proj); G.Audio.sfx('throw'); this.setState('throwR');
@@ -311,7 +391,7 @@
   class Drone extends Enemy {
     constructor(x, y) {
       super(x, y - 40, { hp: 10, name: 'SEC-DRONE', score: 150, w: 18, h: 14, grabbable: false, kbMul: 1.2 });
-      this.gravity = false; this.flying = true; this.fireT = U.randi(60, 120); this.side = Math.random() < 0.5 ? -1 : 1; this.noClip = true;
+      this.gravity = false; this.flying = true; this.aimT = 0; this.fireT = U.randi(60, 120); this.side = Math.random() < 0.5 ? -1 : 1; this.noClip = true;
       this.debris = ['#a3abc4', '#5a6078', G.C.red]; this.bitColor = G.C.red;
     }
     ai(w) {
@@ -324,18 +404,20 @@
       this.vx = U.approach(this.vx, close ? 0 : U.clamp((tx - this.x) * 0.03, -1.1, 1.1), 0.06);
       this.vy = U.approach(this.vy, U.clamp((ty - (this.y - 7)) * 0.05, -1.4, 1.4), 0.08);
       this.face = Math.sign(p.x - this.x) || 1;
-      if (p.state !== 'dead' && --this.fireT <= 0) {
-        if (this.fireT === -1) G.Audio.sfx('warn');
-        this.aiming = true;
-        if (this.fireT <= -36) {
-          const ang = Math.atan2((p.y - 18) - (this.y - 2), p.x - this.x);
-          w.add(new G.Projectile(this.x, this.y - 2, { spr: G.Art.proj.laser(), vx: Math.cos(ang) * 3.4, vy: Math.sin(ang) * 3.4, dmg: 7, rot: ang }));
-          G.Audio.sfx('laser'); this.fireT = U.randi(90, 140); this.aiming = false;
-        }
+      if (p.state === 'dead') this.aiming = false;
+      else if (!this.aiming) {
+        // wants to fire: needs a token and must be out of spawn grace, else it keeps hovering
+        if (this.fireT > 0) this.fireT--;
+        else if (this.canAttack(w)) { this.aiming = true; this.aimT = 0; G.Audio.sfx('warn'); }
+      } else if (++this.aimT >= 36) {
+        const ang = Math.atan2((p.y - 18) - (this.y - 2), p.x - this.x);
+        w.add(new G.Projectile(this.x, this.y - 2, { spr: G.Art.proj.laser(), vx: Math.cos(ang) * 3.4, vy: Math.sin(ang) * 3.4, dmg: 7, rot: ang }));
+        G.Audio.sfx('laser'); this.fireT = U.randi(90, 140); this.aiming = false;
       }
     }
     c_hurt() { this.vx *= 0.9; this.vy *= 0.9; if (this.t >= 14) this.setState('idle'); }
-    onHurt(hit) { this.setState('hurt'); this.vx = (hit.dir || 1) * 3; this.vy = hit.kby ? -2 : -0.5; return true; }
+    isAttacking() { return this.active && !this.dead && !this.dying && !!this.aiming; }
+    onHurt(hit) { this.aiming = false; this.setState('hurt'); this.vx = (hit.dir || 1) * 3; this.vy = hit.kby ? -2 : -0.5; return true; }
     c_downAir(w) {
       this.noClip = false; this.gravity = true;
       if (this.onGround || this.t > 90) {
@@ -360,6 +442,7 @@
   class Brute extends Enemy {
     constructor(x, y) {
       super(x, y, { hp: 42, name: 'FIREWALL', style: 'brute', score: 400, speed: 0.55, w: 18, h: 44, kbMul: 0.5 });
+      this.atkStates = ['windup', 'bash'];
       this.poses = { idle: 'shield', walk: () => 'march' + (Math.floor(G.frame / 8) % 8), windup: 'shield', bash: 'bash', recover: 'stun' };
       this.debris = [G.C.orange, '#4a4a5c', G.C.yellow]; this.bitColor = G.C.orange;
     }
@@ -379,9 +462,9 @@
             if (this.ledge(w, this.face)) { this.vx = 0; this.state = 'idle'; }
             else { this.vx = U.approach(this.vx, this.face * this.speed, 0.1); this.state = 'walk'; }
           } else { this.vx = 0; this.state = 'idle'; }
-          if (ad < 60 && this.atkCd <= 0 && Math.abs(p.y - this.y) < 24) { this.setState('windup'); this.vx = 0; }
+          if (ad < 60 && this.atkCd <= 0 && Math.abs(p.y - this.y) < 24 && this.canAttack(w)) this.windup('windup');
           break;
-        case 'windup': this.telegraph = this.t > 16; if (this.t >= 30) { this.setState('bash'); this.vx = this.face * 4; G.Audio.sfx('dash'); } break;
+        case 'windup': this.telegraph = true; if (this.t >= 30) { this.setState('bash'); this.vx = this.face * 4; G.Audio.sfx('dash'); } break;
         case 'bash':
           this.vx = U.approach(this.vx, 0, 0.1);
           if (!this.hitDone && this.hitPlayer(w, this.front(0, -44, 22, 40), { dmg: 12, kb: 3.5, kby: -4, knock: true })) this.hitDone = true;
