@@ -41,7 +41,7 @@
       this.style = G.Art.hero(); this.stats = HEROES[this.style] || HEROES.bro;
       this.x = x; this.y = y; this.w = 12; this.h = 36; this.baseH = 36;
       this.vx = 0; this.vy = 0; this.onGround = false; this.face = 1;
-      this.hp = this.maxHp = this.stats.hp; this.meter = 0;
+      this.hp = this.maxHp = this.stats.hp; this.meter = 0; this.owed = 0;
       this.state = 'normal'; this.t = 0;
       this.inv = 0; this.flash = 0;
       this.coyote = 0; this.jumpBuf = 0; this.atkBuf = 0; this.dashBuf = 0; this.specBuf = 0;
@@ -72,6 +72,7 @@
       if (this.dashCd > 0) this.dashCd--;
       if (this.chainT > 0) this.chainT--;
       if (this.dropT > 0) this.dropT--;
+      if (this.owed > 0) this.owed = Math.max(0, Math.min(this.owed, this.maxHp - this.hp));
       if (this.overclock > 0) this.overclock--;
       for (const k of ['jumpBuf', 'atkBuf', 'dashBuf', 'specBuf']) if (this[k] > 0) this[k]--;
       const ctl = this.control && !w.dialog;
@@ -197,7 +198,17 @@
       this.doAttack(w, name);
     }
 
+    // QA fix: if nothing is in front but an enemy is right behind, turn to it before swinging
+    autoFace(w, name) {
+      if (name === 'dive' || name === 'dashAtk') return;
+      const reach = 40;
+      if (w.nearestSide(this, this.face, reach)) return;
+      const back = w.nearestSide(this, -this.face, reach);
+      if (back) this.face = -this.face;
+    }
+
     doAttack(w, name) {
+      this.autoFace(w, name);
       this.atk = ATK[name]; this.atkName = name;
       this.setState('attack'); this.hitList.clear(); this.connected = false; this.crouching = !!this.atk.low;
       this.h = this.crouching ? 24 : this.baseH;
@@ -236,6 +247,7 @@
         const hb = e.hurtbox && e.hurtbox();
         if (!hb || !G.u.overlap(box, hb)) continue;
         this.hitList.add(e);
+        const wasAir = e.isEnemy ? w.preHit(e) : false;
         const res = e.takeHit({ dmg: Math.round(A.dmg * mult), kb: A.kb, kby: A.kby || 0, dir: this.face, stun: A.stun, knock: A.knock,
           breakGuard: A.breakGuard, heavy: A.heavy, type: this.atkName, from: this }, w);
         if (!res) continue;
@@ -248,12 +260,19 @@
         this.connected = true;
         if (e.isEnemy) {
           w.fx.spark(sx, sy, A.heavy); G.Audio.sfx(A.sfx);
-          w.hitstop(A.hitstop || 3); if (A.heavy) w.shake(3);
+          w.postHit(e, wasAir, A);
+          this.recoverOwed(1);
           w.registerHit(A.dmg);
           this.meter = Math.min(100, this.meter + A.dmg * 1.4);
         }
         if (this.atkName === 'dive') { this.vy = -5.6; this.setState('normal'); this.airAtk = true; this.airDash = true; this.jumping = false; return; }
       }
+    }
+
+    // owed health (the HOTFIX cost) comes back as hits land
+    recoverOwed(n) {
+      if (this.owed <= 0) return;
+      const g = Math.min(n, this.owed); this.owed -= g; this.hp = Math.min(this.maxHp, this.hp + g);
     }
 
     startDash(w, dx) {
@@ -276,7 +295,7 @@
     trySpecial(w) {
       this.specBuf = 0;
       if (this.meter >= 100) this.meter = 0;
-      else if (this.hp > 15) { this.hp -= 10; }
+      else if (this.hp > 1) { const c = Math.min(10, this.hp - 1); this.hp -= c; this.owed += c; } // never lethal
       else { w.fx.text(this.x, this.y - 48, 'LOW HP!', G.C.red, 40); return; }
       this.setState('special'); this.inv = Math.max(this.inv, 50); this.vx = 0; this.crouching = false;
       if (!this.onGround) this.vy = -2;
@@ -294,11 +313,16 @@
           if (!hb || !e.isEnemy && !e.breakable) continue;
           const cx = hb.x + hb.w / 2, cy = hb.y + hb.h / 2;
           if (G.u.dist(cx, cy, this.x, this.y - 18) < 110) {
+            const air = e.isEnemy ? w.preHit(e) : false;
             const r = e.takeHit({ dmg: 16, kb: 4, kby: -5, dir: cx < this.x ? -1 : 1, knock: true, breakGuard: true, stun: 40, type: 'special', from: this }, w);
-            if (r && e.isEnemy) { w.fx.spark(cx, cy, true); w.registerHit(16); }
+            if (r && e.isEnemy) {
+              w.fx.spark(cx, cy, true); w.registerHit(16); this.recoverOwed(1);
+              w.postHit(e, air, { heavy: true, knock: true, noFreeze: true, noShake: true });
+              if (e.hp <= 0) this.specKill = true;
+            }
           }
         }
-        w.hitstop(6);
+        w.hitstop(this.specKill ? 9 : 6); this.specKill = false; // a single freeze for the whole burst
       }
       if (this.t >= 38) this.setState('normal');
     }
@@ -325,7 +349,7 @@
           const last = this.knees >= 3;
           e.takeHit({ dmg: last ? 7 : 4, kb: last ? 3.5 : 0, kby: last ? -3.5 : 0, dir: this.face, knock: last, stun: 30, type: 'knee', from: this, grabHit: !last }, w);
           w.fx.spark(e.x - this.face * 3, this.y - 20, last); G.Audio.sfx(last ? 'heavy' : 'punch');
-          w.hitstop(last ? 6 : 3); w.registerHit(4); this.meter = Math.min(100, this.meter + 5);
+          w.hitstop(last ? 6 : 3); if (last) w.shake(2); e.flash = 2; w.registerHit(4); this.recoverOwed(1); this.meter = Math.min(100, this.meter + 5);
           if (last) { this.grabbed = null; this.kneeT = 0; this.setState('normal'); this.chainT = 0; return; }
         }
         return;
@@ -356,7 +380,7 @@
       const mult = G.session ? G.session.dmgMult : 1;
       this.hp -= Math.max(1, Math.round(hit.dmg * mult));
       this.flash = 8; this.releaseGrab(); this.crouching = false;
-      w.comboBreak();
+      w.comboBreak(); this.owed = 0; // owed health is lost
       G.Audio.sfx('hurt'); w.shake(4); w.hitstop(4);
       const dir = hit.dir || (hit.from ? Math.sign(this.x - hit.from.x) || 1 : 1);
       if (this.hp <= 0) { this.hp = 0; this.die(w, false, dir); return true; }
