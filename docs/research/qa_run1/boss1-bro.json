@@ -1,0 +1,172 @@
+{
+  "stage": 1,
+  "stageName": "OPEN OFFICE",
+  "boss": true,
+  "hero": "bro",
+  "difficulty": "default",
+  "seed": 1,
+  "outcome": "clear",
+  "cleared": true,
+  "simSeconds": 19.3,
+  "wallSeconds": 0.8,
+  "totalWallSeconds": 4.1,
+  "attempts": 1,
+  "gameovers": [],
+  "deaths": [],
+  "arenas": [],
+  "boss_fight": {
+    "attempt": 1,
+    "start": 137,
+    "startT": 2.3,
+    "name": "CHAD BROCKMAN, VP",
+    "type": "chad",
+    "end": null,
+    "seconds": 11.6,
+    "defeated": true,
+    "minPlayerHp": 108,
+    "hpFrac": 0
+  },
+  "arenaDefs": [],
+  "bossArenaX0": null,
+  "maxAttackers": 1,
+  "maxAttackersAt": {
+    "t": 4,
+    "x": 3731,
+    "types": [
+      "chad/slamW"
+    ]
+  },
+  "attackerHist": {
+    "0": 1099,
+    "1": 57
+  },
+  "fps": {
+    "rafFps": 59.9,
+    "simStepsPerSec": 57.9,
+    "frameMsAvg": 0.43,
+    "frameMsP95": 0.8,
+    "frameMsMax": 2.2,
+    "headroomFps": 2326
+  },
+  "softlockCandidates": [],
+  "maxX": 3800,
+  "levelWidth": 3808,
+  "minHp": 108,
+  "errors": [],
+  "botErrors": [],
+  "events": [
+    {
+      "t": 0,
+      "msg": "boss setup",
+      "x": 3568,
+      "arenaX0": 3488
+    },
+    {
+      "t": 2.3,
+      "msg": "boss fight starts",
+      "boss": "chad"
+    },
+    {
+      "t": 13.8,
+      "msg": "boss defeated",
+      "s": 11.6
+    },
+    {
+      "t": 19.3,
+      "msg": "stage clear"
+    }
+  ],
+  "stats": {
+    "kos": 1,
+    "score": 6760,
+    "maxCombo": 25,
+    "lives": 3,
+    "hp": 108
+  },
+  "actions": {
+    "jumps": 3,
+    "dashes": 3,
+    "attacks": 98,
+    "specials": 1
+  },
+  "screenshots": [
+    "s1b-bro-0002s-boss_fight_starts.png",
+    "s1b-bro-0014s-boss_defeated.png",
+    "s1b-bro-0019s-stage_clear.png"
+  ],
+  "gif": null,
+  "trace": [
+    {
+      "t": 2,
+      "x": 3800,
+      "y": 208,
+      "hp": 120,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 4,
+      "x": 3731,
+      "y": 208,
+      "hp": 120,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 6,
+      "x": 3734,
+      "y": 208,
+      "hp": 120,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 8,
+      "x": 3732,
+      "y": 208,
+      "hp": 120,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 10,
+      "x": 3738,
+      "y": 208,
+      "hp": 120,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 12,
+      "x": 3681,
+      "y": 208,
+      "hp": 108,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 14,
+      "x": 3721,
+      "y": 208,
+      "hp": 108,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 16,
+      "x": 3723,
+      "y": 208,
+      "hp": 108,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 18,
+      "x": 3723,
+      "y": 208,
+      "hp": 108,
+      "lives": 3,
+      "lock": true
+    }
+  ]
+}

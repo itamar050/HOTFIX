@@ -1,0 +1,84 @@
+{
+  "stage": 3,
+  "hero": "bro",
+  "errors": [],
+  "probe": {
+    "hero": "bro",
+    "levelW": 4544,
+    "pits": [
+      {
+        "x0": 1376,
+        "x1": 1696,
+        "width": 320,
+        "leftY": 208,
+        "rightY": 208,
+        "plats": [
+          "L@1384",
+          "L@1400",
+          "L@1416",
+          "L@1432",
+          "L@1448",
+          "L@1464",
+          "L@1480",
+          "L@1496",
+          "L@1512",
+          "L@1528",
+          "L@1544",
+          "L@1560",
+          "L@1576",
+          "L@1592",
+          "L@1608",
+          "L@1624",
+          "L@1640",
+          "L@1656",
+          "L@1672",
+          "L@1688"
+        ],
+        "trials": [
+          {
+            "mode": "standing jump, hold Z",
+            "ok": true,
+            "x": 1704,
+            "y": 208
+          },
+          {
+            "mode": "standing jump, tap Z",
+            "ok": true,
+            "x": 1702,
+            "y": 208
+          },
+          {
+            "mode": "walk 40px then jump, hold Z",
+            "ok": true,
+            "x": 1703,
+            "y": 208
+          },
+          {
+            "mode": "run 100px then jump, hold Z",
+            "ok": true,
+            "x": 1702,
+            "y": 208
+          },
+          {
+            "mode": "run 100px then jump, tap Z",
+            "ok": true,
+            "x": 1700,
+            "y": 208
+          },
+          {
+            "mode": "sprint 220px then jump, hold Z",
+            "ok": true,
+            "x": 1704,
+            "y": 208
+          },
+          {
+            "mode": "dash + jump, hold Z",
+            "ok": true,
+            "x": 1703,
+            "y": 208
+          }
+        ]
+      }
+    ]
+  }
+}
