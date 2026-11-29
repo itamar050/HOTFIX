@@ -186,7 +186,9 @@ function installBot(cfg) {
     const out = [];
     for (const e of w.enemies) {
       if (e.dead || !e.active || e.dying || e.state === 'dead' || e.state === 'held') continue;
-      if (ATTACKING.has(e.state) || e.telegraph) out.push(e);
+      if (e.isBoss) continue; // bosses don't use attack tokens
+      // the game's own definition when it has one (attack tokens, batch 1); state list otherwise
+      if (typeof e.isAttacking === 'function' ? e.isAttacking() : (ATTACKING.has(e.state) || e.telegraph)) out.push(e);
     }
     return out;
   }

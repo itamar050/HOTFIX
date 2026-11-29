@@ -1,0 +1,682 @@
+{
+  "stage": 4,
+  "stageName": "THE CORE",
+  "boss": false,
+  "hero": "bro",
+  "difficulty": "default",
+  "seed": 1,
+  "outcome": "clear",
+  "cleared": true,
+  "simSeconds": 132.8,
+  "wallSeconds": 1.6,
+  "totalWallSeconds": 4.9,
+  "attempts": 1,
+  "gameovers": [],
+  "deaths": [],
+  "arenas": [
+    {
+      "idx": 1,
+      "attempt": 1,
+      "start": 440,
+      "startT": 7.3,
+      "x0": 1120,
+      "waves": 3,
+      "cleared": true,
+      "seconds": 36.5,
+      "maxAttackers": 2,
+      "end": 2633
+    },
+    {
+      "idx": 2,
+      "attempt": 1,
+      "start": 3254,
+      "startT": 54.2,
+      "x0": 2592,
+      "waves": 2,
+      "cleared": true,
+      "seconds": 25.2,
+      "maxAttackers": 2,
+      "end": 4764
+    }
+  ],
+  "boss_fight": {
+    "attempt": 1,
+    "start": 5009,
+    "startT": 83.5,
+    "name": "N.E.X.U.S.",
+    "type": "nexus",
+    "end": null,
+    "seconds": 43.6,
+    "defeated": true,
+    "minPlayerHp": 76,
+    "hpFrac": 0
+  },
+  "arenaDefs": [],
+  "bossArenaX0": null,
+  "maxAttackers": 2,
+  "maxAttackersAt": {
+    "t": 9.9,
+    "x": 1357,
+    "types": [
+      "drone/idle",
+      "manager/throwR"
+    ]
+  },
+  "attackerHist": {
+    "0": 6889,
+    "1": 954,
+    "2": 121
+  },
+  "fps": {
+    "rafFps": 59.9,
+    "simStepsPerSec": 59.9,
+    "frameMsAvg": 0.29,
+    "frameMsP95": 0.5,
+    "frameMsMax": 1.6,
+    "headroomFps": 3448
+  },
+  "softlockCandidates": [],
+  "maxX": 3608,
+  "levelWidth": 3616,
+  "minHp": 54,
+  "errors": [],
+  "botErrors": [],
+  "events": [
+    {
+      "t": 5.1,
+      "msg": "pit jump",
+      "x": 653
+    },
+    {
+      "t": 5.7,
+      "msg": "platform hop",
+      "x": 745
+    },
+    {
+      "t": 7.3,
+      "msg": "arena start",
+      "idx": 1
+    },
+    {
+      "t": 29.8,
+      "msg": "bot unstuck mode",
+      "x": 1432
+    },
+    {
+      "t": 43.9,
+      "msg": "arena cleared",
+      "idx": 1,
+      "s": 36.5
+    },
+    {
+      "t": 54.2,
+      "msg": "arena start",
+      "idx": 2
+    },
+    {
+      "t": 79.4,
+      "msg": "arena cleared",
+      "idx": 2,
+      "s": 25.2
+    },
+    {
+      "t": 83.5,
+      "msg": "boss fight starts",
+      "boss": "nexus"
+    },
+    {
+      "t": 127.1,
+      "msg": "boss defeated",
+      "s": 43.6
+    },
+    {
+      "t": 132.8,
+      "msg": "stage clear"
+    }
+  ],
+  "stats": {
+    "kos": 27,
+    "score": 30770,
+    "maxCombo": 21,
+    "lives": 3,
+    "hp": 76
+  },
+  "actions": {
+    "jumps": 72,
+    "dashes": 9,
+    "attacks": 476,
+    "specials": 6
+  },
+  "screenshots": [],
+  "gif": null,
+  "trace": [
+    {
+      "t": 2,
+      "x": 287,
+      "y": 208,
+      "hp": 120,
+      "lives": 3,
+      "lock": false
+    },
+    {
+      "t": 4,
+      "x": 481,
+      "y": 208,
+      "hp": 108,
+      "lives": 3,
+      "lock": false
+    },
+    {
+      "t": 6,
+      "x": 858,
+      "y": 132,
+      "hp": 108,
+      "lives": 3,
+      "lock": false
+    },
+    {
+      "t": 8,
+      "x": 1230,
+      "y": 208,
+      "hp": 108,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 10,
+      "x": 1386,
+      "y": 208,
+      "hp": 101,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 12,
+      "x": 1427,
+      "y": 208,
+      "hp": 94,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 14,
+      "x": 1324,
+      "y": 208,
+      "hp": 94,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 16,
+      "x": 1432,
+      "y": 208,
+      "hp": 94,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 18,
+      "x": 1421,
+      "y": 159,
+      "hp": 94,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 20,
+      "x": 1294,
+      "y": 208,
+      "hp": 107,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 22,
+      "x": 1341,
+      "y": 208,
+      "hp": 107,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 24,
+      "x": 1368,
+      "y": 208,
+      "hp": 95,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 26,
+      "x": 1352,
+      "y": 208,
+      "hp": 95,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 28,
+      "x": 1359,
+      "y": 208,
+      "hp": 95,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 30,
+      "x": 1432,
+      "y": 152,
+      "hp": 95,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 32,
+      "x": 1382,
+      "y": 208,
+      "hp": 89,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 34,
+      "x": 1337,
+      "y": 208,
+      "hp": 89,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 36,
+      "x": 1365,
+      "y": 206,
+      "hp": 77,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 38,
+      "x": 1315,
+      "y": 208,
+      "hp": 77,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 40,
+      "x": 1323,
+      "y": 208,
+      "hp": 77,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 42,
+      "x": 1199,
+      "y": 208,
+      "hp": 77,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 44,
+      "x": 1461,
+      "y": 208,
+      "hp": 102,
+      "lives": 3,
+      "lock": false
+    },
+    {
+      "t": 46,
+      "x": 1619,
+      "y": 208,
+      "hp": 90,
+      "lives": 3,
+      "lock": false
+    },
+    {
+      "t": 48,
+      "x": 1908,
+      "y": 130,
+      "hp": 90,
+      "lives": 3,
+      "lock": false
+    },
+    {
+      "t": 50,
+      "x": 2389,
+      "y": 160,
+      "hp": 90,
+      "lives": 3,
+      "lock": false
+    },
+    {
+      "t": 52,
+      "x": 2277,
+      "y": 208,
+      "hp": 90,
+      "lives": 3,
+      "lock": false
+    },
+    {
+      "t": 54,
+      "x": 2669,
+      "y": 72,
+      "hp": 90,
+      "lives": 3,
+      "lock": false
+    },
+    {
+      "t": 56,
+      "x": 2866,
+      "y": 185,
+      "hp": 90,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 58,
+      "x": 2752,
+      "y": 189,
+      "hp": 78,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 60,
+      "x": 2810,
+      "y": 208,
+      "hp": 78,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 62,
+      "x": 2753,
+      "y": 208,
+      "hp": 66,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 64,
+      "x": 2638,
+      "y": 208,
+      "hp": 66,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 66,
+      "x": 2730,
+      "y": 187,
+      "hp": 79,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 68,
+      "x": 2733,
+      "y": 208,
+      "hp": 79,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 70,
+      "x": 2838,
+      "y": 208,
+      "hp": 79,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 72,
+      "x": 2904,
+      "y": 157,
+      "hp": 104,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 74,
+      "x": 2879,
+      "y": 165,
+      "hp": 97,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 76,
+      "x": 2723,
+      "y": 191,
+      "hp": 108,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 78,
+      "x": 2772,
+      "y": 208,
+      "hp": 108,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 80,
+      "x": 3055,
+      "y": 208,
+      "hp": 120,
+      "lives": 3,
+      "lock": false
+    },
+    {
+      "t": 82,
+      "x": 3559,
+      "y": 208,
+      "hp": 120,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 84,
+      "x": 3532,
+      "y": 208,
+      "hp": 120,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 86,
+      "x": 3561,
+      "y": 149,
+      "hp": 112,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 88,
+      "x": 3479,
+      "y": 150,
+      "hp": 104,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 90,
+      "x": 3472,
+      "y": 165,
+      "hp": 92,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 92,
+      "x": 3514,
+      "y": 180,
+      "hp": 92,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 94,
+      "x": 3525,
+      "y": 163,
+      "hp": 92,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 96,
+      "x": 3494,
+      "y": 208,
+      "hp": 92,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 98,
+      "x": 3551,
+      "y": 161,
+      "hp": 92,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 100,
+      "x": 3523,
+      "y": 159,
+      "hp": 92,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 102,
+      "x": 3549,
+      "y": 208,
+      "hp": 92,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 104,
+      "x": 3492,
+      "y": 167,
+      "hp": 92,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 106,
+      "x": 3529,
+      "y": 152,
+      "hp": 92,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 108,
+      "x": 3549,
+      "y": 208,
+      "hp": 92,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 110,
+      "x": 3488,
+      "y": 195,
+      "hp": 92,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 112,
+      "x": 3495,
+      "y": 149,
+      "hp": 76,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 114,
+      "x": 3557,
+      "y": 169,
+      "hp": 76,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 116,
+      "x": 3559,
+      "y": 208,
+      "hp": 76,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 118,
+      "x": 3530,
+      "y": 194,
+      "hp": 76,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 120,
+      "x": 3573,
+      "y": 152,
+      "hp": 76,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 122,
+      "x": 3553,
+      "y": 166,
+      "hp": 76,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 124,
+      "x": 3515,
+      "y": 190,
+      "hp": 76,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 126,
+      "x": 3522,
+      "y": 158,
+      "hp": 76,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 128,
+      "x": 3479,
+      "y": 208,
+      "hp": 76,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 130,
+      "x": 3478,
+      "y": 208,
+      "hp": 76,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 132,
+      "x": 3478,
+      "y": 208,
+      "hp": 76,
+      "lives": 3,
+      "lock": true
+    }
+  ]
+}

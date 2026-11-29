@@ -1,0 +1,177 @@
+{
+  "stage": 3,
+  "stageName": "THE CLOUD",
+  "boss": true,
+  "hero": "bro",
+  "difficulty": "default",
+  "seed": 1,
+  "outcome": "clear",
+  "cleared": true,
+  "simSeconds": 23.9,
+  "wallSeconds": 0.5,
+  "totalWallSeconds": 3.9,
+  "attempts": 1,
+  "gameovers": [],
+  "deaths": [],
+  "arenas": [],
+  "boss_fight": {
+    "attempt": 1,
+    "start": 137,
+    "startT": 2.3,
+    "name": "SPAGHETTI.EXE",
+    "type": "spag",
+    "end": null,
+    "seconds": 16.2,
+    "defeated": true,
+    "minPlayerHp": 91,
+    "hpFrac": 0
+  },
+  "arenaDefs": [],
+  "bossArenaX0": null,
+  "maxAttackers": 0,
+  "maxAttackersAt": null,
+  "attackerHist": {
+    "0": 1436
+  },
+  "fps": {
+    "rafFps": 59.9,
+    "simStepsPerSec": 56.7,
+    "frameMsAvg": 0.77,
+    "frameMsP95": 1.5,
+    "frameMsMax": 3,
+    "headroomFps": 1299
+  },
+  "softlockCandidates": [],
+  "maxX": 4536,
+  "levelWidth": 4544,
+  "minHp": 91,
+  "errors": [],
+  "botErrors": [],
+  "events": [
+    {
+      "t": 0,
+      "msg": "boss setup",
+      "x": 4304,
+      "arenaX0": 4224
+    },
+    {
+      "t": 2.3,
+      "msg": "boss fight starts",
+      "boss": "spag"
+    },
+    {
+      "t": 18.4,
+      "msg": "boss defeated",
+      "s": 16.2
+    },
+    {
+      "t": 23.9,
+      "msg": "stage clear"
+    }
+  ],
+  "stats": {
+    "kos": 0,
+    "score": 10590,
+    "maxCombo": 22,
+    "lives": 3,
+    "hp": 91
+  },
+  "actions": {
+    "jumps": 7,
+    "dashes": 10,
+    "attacks": 105,
+    "specials": 2
+  },
+  "screenshots": [],
+  "gif": null,
+  "trace": [
+    {
+      "t": 2,
+      "x": 4536,
+      "y": 208,
+      "hp": 120,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 4,
+      "x": 4462,
+      "y": 154,
+      "hp": 120,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 6,
+      "x": 4404,
+      "y": 208,
+      "hp": 112,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 8,
+      "x": 4536,
+      "y": 208,
+      "hp": 101,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 10,
+      "x": 4341,
+      "y": 208,
+      "hp": 101,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 12,
+      "x": 4261,
+      "y": 208,
+      "hp": 91,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 14,
+      "x": 4267,
+      "y": 208,
+      "hp": 91,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 16,
+      "x": 4259,
+      "y": 208,
+      "hp": 91,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 18,
+      "x": 4259,
+      "y": 208,
+      "hp": 91,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 20,
+      "x": 4259,
+      "y": 208,
+      "hp": 91,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 22,
+      "x": 4259,
+      "y": 208,
+      "hp": 91,
+      "lives": 3,
+      "lock": true
+    }
+  ]
+}
