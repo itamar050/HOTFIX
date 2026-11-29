@@ -107,6 +107,46 @@
     // ---- services used by entities --------------------------------------------------------
     shake(n) { this.shakeMag = Math.max(this.shakeMag, n); this.shakeT = Math.max(this.shakeT, 8 + n); }
     hitstop(n) { this.freeze = Math.max(this.freeze, n); }
+    // ---- hit feel + juggle budget (called by the player for every hit that lands) ------------
+    // Call before takeHit: remembers whether the enemy was airborne and resets its juggle
+    // counters once it is standing again (landed and got up).
+    preHit(e) {
+      const air = e.state === 'downAir' || e.state === 'thrown' || (!e.onGround && e.state !== 'held');
+      if (!air && e.onGround && e.state !== 'dead') { e.jgAir = 0; e.jgBounce = 0; e.jgOtg = 0; }
+      return air;
+    }
+    // Call after a successful takeHit. hit = {heavy, knock, hitstop, noFreeze, noShake}.
+    // Applies hitstop by weight, the 2-frame white flash, shake rules and the juggle budget.
+    postHit(e, wasAir, hit) {
+      const kill = e.hp <= 0;
+      e.flash = Math.min(e.flash || 0, 2) || 2; // short white flash (it is frozen during hitstop)
+      if (!hit.noFreeze) this.hitstop(kill ? 9 : (hit.hitstop || (hit.heavy ? 6 : 3)));
+      const down = !wasAir && (e.state === 'downAir' || e.state === 'thrown') && hit.knock;
+      if (!hit.noShake && (kill || hit.heavy || down)) this.shake(kill || hit.heavy ? 3 : 2);
+      if (wasAir) e.jgAir = (e.jgAir || 0) + 1;
+      // juggle budget: past 8 air hits or 3 bounces further hits still hurt but the enemy falls
+      if (!kill && e.state === 'downAir' && ((e.jgAir || 0) > 8 || (e.jgBounce || 0) >= 3)) {
+        e.vy = Math.max(e.vy, 2.5); e.vx *= 0.4; e.bounced = true;
+      }
+    }
+    trackJuggle() {
+      for (const e of this.enemies) {
+        if (e.bounced && !e.jgWasB) e.jgBounce = (e.jgBounce || 0) + 1;
+        e.jgWasB = !!e.bounced;
+      }
+    }
+    // the nearest living enemy within reach on one side of x (side = +1 / -1), or null
+    nearestSide(p, side, reach) {
+      let best = null, bd = reach;
+      for (const e of this.enemies) {
+        if (e.dead || !e.active || e.dying || e.state === 'down' || e.state === 'getup' || e.state === 'held') continue;
+        const hb = e.hurtbox && e.hurtbox();
+        if (!hb || hb.y > p.y - 4 || hb.y + hb.h < p.y - p.h + 4) continue; // must overlap vertically
+        const d = side > 0 ? hb.x - p.x : p.x - (hb.x + hb.w);
+        if (d < bd && (side > 0 ? hb.x + hb.w > p.x : hb.x < p.x)) { bd = Math.max(0, d); best = e; }
+      }
+      return best;
+    }
     targets() {
       const out = [];
       for (const e of this.ents) if (!e.dead && (e.isEnemy ? e.active : (e.breakable || e.hittable))) out.push(e);
@@ -225,6 +265,7 @@
       this.updateArenas();
       this.updateCamera();
       this.fx.update();
+      this.trackJuggle();
       if (this.comboT > 0 && --this.comboT === 0) this.combo = 0;
       if (this.comboShow > 0) this.comboShow--;
       if (this.lastEnemyT > 0) this.lastEnemyT--;
@@ -375,14 +416,20 @@
       const hf = p.hp / p.maxHp;
       const hc = hf > 0.5 ? C.green : hf > 0.25 ? C.yellow : (G.frame >> 3) % 2 ? C.red : '#ff9a9a';
       this.drawBar(ctx, 24, 12, 84, 5, hf, hc);
+      if (p.owed > 0) { // owed health (HOTFIX cost): returns as you land hits, lost if you get hit
+        const ox = 24 + Math.round(84 * hf), ow = Math.min(84 - (ox - 24), Math.max(1, Math.round(84 * p.owed / p.maxHp)));
+        ctx.fillStyle = (G.frame >> 3) % 2 ? '#c05cff' : '#8a3cc8'; ctx.fillRect(ox, 12, ow, 5);
+        ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(ox, 12, ow, 1);
+      }
       const full = p.meter >= 100;
       this.drawBar(ctx, 24, 20, 60, 2, p.meter / 100, full ? ((G.frame >> 2) % 2 ? C.cyan : '#ffffff') : C.hood, '#10203a');
       if (full) F.draw(ctx, 'HOTFIX!', 88, 17, (G.frame >> 3) % 2 ? C.cyan : C.white, { shadow: C.ink });
       if (p.overclock > 0) F.draw(ctx, 'OC', 112, 11, (G.frame >> 2) % 2 ? C.lime : C.yellow, { shadow: C.ink });
       // score & bits
       F.draw(ctx, 'SCORE ' + String(s.score).padStart(7, '0'), W - 4, 3, C.white, { align: 'right', shadow: C.ink });
-      G.Gfx.draw(ctx, G.Art.items.bit(Math.floor(G.frame / 6) % 4), W - 44, 24);
-      F.draw(ctx, String(s.bits).padStart(3, '0'), W - 4, 13, C.yellow, { align: 'right', shadow: C.ink });
+      const bt = String(s.bits).padStart(3, '0');
+      G.Gfx.draw(ctx, G.Art.items.bit(Math.floor(G.frame / 6) % 4), W - 4 - F.width(bt) - 10, 27);
+      F.draw(ctx, bt, W - 4, 15, C.yellow, { align: 'right', shadow: C.ink });
       // combo counter
       if (this.combo >= 2) {
         const sc = this.comboShow > 0 ? 3 : 2;
