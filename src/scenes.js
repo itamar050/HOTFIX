@@ -194,6 +194,9 @@
         { label: () => 'MUSIC ' + bar(G.Audio.vol.music), change: (d) => G.Audio.setVol('music', Math.round(G.Audio.vol.music * 10 + d) / 10) },
         { label: () => 'SFX   ' + bar(G.Audio.vol.sfx), change: (d) => { G.Audio.setVol('sfx', Math.round(G.Audio.vol.sfx * 10 + d) / 10); G.Audio.sfx('punch'); } },
         { label: () => 'DIFFICULTY  ' + DIFF[G.store.get('difficulty', 1)].name, change: (d) => G.store.set('difficulty', (G.store.get('difficulty', 1) + d + 3) % 3) },
+        { label: () => 'TIPS ' + (G.store.get('tips', true) ? 'ON' : 'OFF'), change: () => { G.store.set('tips', !G.store.get('tips', true)); if (G.store.get('tips', true)) G.store.set('tipsSeen', []); } },
+        { label: () => 'REDUCE FLASH ' + (G.store.get('reduceFlash', false) ? 'ON' : 'OFF'), change: () => G.store.set('reduceFlash', !G.store.get('reduceFlash', false)) },
+        { label: () => 'REDUCE SHAKE ' + (G.store.get('reduceShake', false) ? 'ON' : 'OFF'), change: () => G.store.set('reduceShake', !G.store.get('reduceShake', false)) },
         { label: 'BACK', action: () => go(new Title()) },
       ], { back: () => go(new Title()) });
     }
@@ -201,15 +204,18 @@
     draw(ctx) {
       backdrop(ctx, this.t, 'servers');
       F.draw(ctx, 'OPTIONS', W / 2, 30, C.yellow, { align: 'center', scale: 2, shadow: C.ink });
-      this.menu.draw(ctx, W / 2, 80, 18);
-      F.draw(ctx, 'LEFT / RIGHT TO CHANGE', W / 2, 190, C.greyL, { align: 'center', shadow: C.ink });
+      this.menu.draw(ctx, W / 2, 52, 15);
+      const dn = G.store.get('difficulty', 1);
+      const exp = ['EASY: 5 LIVES, ENEMIES HIT 40% SOFTER', 'NORMAL: 3 LIVES, THE INTENDED BALANCE', 'HARD: 2 LIVES, ENEMIES HIT 40% HARDER'][dn];
+      F.draw(ctx, exp, W / 2, 52 + 7 * 15 + 8, C.lime, { align: 'center', shadow: C.ink });
+      F.draw(ctx, 'LEFT / RIGHT TO CHANGE', W / 2, 208, C.greyL, { align: 'center', shadow: C.ink });
     }
   }
 
   // ---- Controls ------------------------------------------------------------------------------
   class Controls {
-    constructor() { this.t = 0; }
-    update() { this.t++; if (I.pressed('confirm') || I.pressed('back')) { G.Audio.sfx('select'); go(new Title()); } }
+    constructor(back) { this.t = 0; this.back = back || (() => go(new Title())); }
+    update() { this.t++; if (I.pressed('confirm') || I.pressed('back')) { G.Audio.sfx('select'); this.back(); } }
     draw(ctx) {
       backdrop(ctx, this.t, 'servers');
       ctx.fillStyle = 'rgba(10,6,24,0.7)'; ctx.fillRect(12, 12, W - 24, H - 24);
@@ -221,7 +227,7 @@
         ['DASH STRIKE', 'ATTACK WHILE DASHING'], ['LOW KICK', 'DOWN + ATTACK (x2 = SWEEP)'], ['GRAB', 'WALK INTO AN ENEMY'], ['  KNEE / THROW', 'ATTACK / BACK+ATTACK'],
         ['DROP DOWN', 'DOWN + JUMP ON PLATFORMS'], ['GAMEPAD', 'A JUMP X ATK Y SPC B DASH'],
       ];
-      rows.forEach(([a, b], i) => { F.draw(ctx, a, 24, 42 + i * 11, C.cyan); F.draw(ctx, b, 124, 42 + i * 11, C.white); });
+      rows.forEach(([a, b], i) => { F.draw(ctx, a, 24, 42 + i * 11, C.cyan, { shadow: C.ink }); F.draw(ctx, b, 124, 42 + i * 11, C.white, { shadow: C.ink }); });
     }
   }
 
@@ -284,6 +290,7 @@
       this.paused = false;
       this.pmenu = new Menu([
         { label: 'RESUME', action: () => this.unpause() },
+        { label: 'CONTROLS', action: () => { this.showCtl = new Controls(() => { this.showCtl = null; }); } },
         { label: 'RESTART STAGE', action: () => { G.session.checkpoint = -1; G.Audio.stopMusic(); go(new Play(this.i, -1)); } },
         { label: 'QUIT TO TITLE', action: () => { G.Audio.stopMusic(); go(new Title()); } },
       ], { back: () => this.unpause() });
@@ -295,7 +302,7 @@
     leave() { removeEventListener('blur', this.blur); }
     update() {
       const w = this.world;
-      if (this.paused) { this.pmenu.update(); return; }
+      if (this.paused) { if (this.showCtl) this.showCtl.update(); else this.pmenu.update(); return; }
       if (I.pressed('start') && !w.dialog) { this.pause(); return; }
       w.update();
       if (w.result === 'clear') { this.leave(); go(new Tally(this.i, w)); }
@@ -304,6 +311,7 @@
     draw(ctx) {
       this.world.draw(ctx);
       if (this.paused) {
+        if (this.showCtl) { this.showCtl.draw(ctx); return; }
         ctx.fillStyle = 'rgba(8,6,20,0.7)'; ctx.fillRect(0, 0, W, H);
         F.draw(ctx, 'PAUSED', W / 2, 60, C.yellow, { align: 'center', scale: 2, shadow: C.ink });
         this.pmenu.draw(ctx, W / 2, 100, 14);
@@ -313,18 +321,34 @@
   }
 
   // ---- Stage clear tally --------------------------------------------------------------------------
+  const PAR = [90, 95, 120, 170]; // par times in seconds per stage
+  const GRADE_COL = { S: '#ffe14d', A: '#4be05a', B: '#3ff2ff', C: '#ff8a1e', D: '#9aa0b4' };
+  const GRADE_BONUS = { S: 5000, A: 3000, B: 1500, C: 500, D: 0 };
+  // grade from time vs par (0-4 points), max combo (0-3) and damage taken (0-3): 10 = perfect
+  function gradeFor(secs, par, maxCombo, dmg) {
+    const tp = secs <= par * 0.75 ? 4 : secs <= par ? 3 : secs <= par * 1.3 ? 2 : secs <= par * 1.7 ? 1 : 0;
+    const cp = maxCombo >= 25 ? 3 : maxCombo >= 15 ? 2 : maxCombo >= 8 ? 1 : 0;
+    const dp = dmg <= 0 ? 3 : dmg <= 30 ? 2 : dmg <= 70 ? 1 : 0;
+    const pts = tp + cp + dp;
+    return pts >= 9 ? 'S' : pts >= 7 ? 'A' : pts >= 5 ? 'B' : pts >= 3 ? 'C' : 'D';
+  }
+  G.gradeFor = gradeFor;
   class Tally {
     constructor(i, w) {
       this.i = i; this.t = 0;
-      const secs = Math.floor(w.time / 60);
+      const secs = Math.floor(w.time / 60), par = PAR[i] || 120;
+      this.grade = gradeFor(secs, par, w.maxCombo, w.dmgTaken || 0);
+      const mc = Math.min(w.maxCombo, 30);
       this.rows = [
-        ['TIME BONUS', Math.max(0, 300 - secs) * 20],
+        ['TIME BONUS', Math.max(0, par * 2 - secs) * 40],
         ['HEALTH BONUS', Math.round(w.player.hp) * 30],
-        ['MAX COMBO x' + w.maxCombo, w.maxCombo * 200],
+        ['MAX COMBO x' + w.maxCombo, mc * 60],
         ['KOS x' + w.kos, w.kos * 50],
+        ['GRADE ' + this.grade + ' BONUS', GRADE_BONUS[this.grade]],
       ];
-      this.time = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
-      this.shown = 0; this.counting = 0; this.cur = 0;
+      const fm = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      this.time = fm(secs); this.par = fm(par); this.dmg = Math.round(w.dmgTaken || 0);
+      this.shown = 0; this.counting = 0; this.cur = 0; this.doneT = 0;
       G.session.checkpoint = -1;
       G.store.set('unlocked', Math.max(G.store.get('unlocked', 1), Math.min(G.Stages.length, i + 2)));
     }
@@ -342,7 +366,9 @@
         }
         return;
       }
-      if (I.pressed('confirm') || this.t > 600) {
+      if (this.doneT === 0) G.Audio.sfx('oneup');
+      this.doneT++;
+      if ((I.pressed('confirm') && this.doneT > 20) || this.t > 900) {
         G.Audio.sfx('select');
         if (this.i + 1 < G.Stages.length) go(new StageCard(this.i + 1));
         else go(new Ending());
@@ -350,18 +376,25 @@
     }
     draw(ctx) {
       backdrop(ctx, this.t, G.Stages[this.i].theme);
-      ctx.fillStyle = 'rgba(8,6,20,0.75)'; ctx.fillRect(30, 20, W - 60, H - 40);
-      F.draw(ctx, 'STAGE CLEAR!', W / 2, 32, C.yellow, { align: 'center', scale: 2, shadow: C.redD });
-      F.draw(ctx, 'TIME ' + this.time, W / 2, 56, C.greyL, { align: 'center' });
+      ctx.fillStyle = 'rgba(8,6,20,0.78)'; ctx.fillRect(30, 14, W - 60, H - 28);
+      F.draw(ctx, 'STAGE CLEAR!', W / 2, 20, C.yellow, { align: 'center', scale: 2, shadow: C.redD });
+      F.draw(ctx, `TIME ${this.time}  PAR ${this.par}  DAMAGE TAKEN ${this.dmg}`, W / 2, 40, C.greyL, { align: 'center', shadow: C.ink });
       this.rows.forEach(([label, v], k) => {
         if (k > this.shown) return;
         const val = k < this.shown ? v : this.cur;
-        F.draw(ctx, label, 50, 76 + k * 14, C.white);
-        F.draw(ctx, String(val), W - 50, 76 + k * 14, C.cyan, { align: 'right' });
+        F.draw(ctx, label, 46, 56 + k * 12, C.white, { shadow: C.ink });
+        F.draw(ctx, String(val), 170, 56 + k * 12, C.cyan, { align: 'right', shadow: C.ink });
       });
-      F.draw(ctx, 'SCORE ' + String(G.session.score).padStart(7, '0'), W / 2, 146, C.yellow, { align: 'center', scale: 1, shadow: C.ink });
-      G.Gfx.draw(ctx, G.Art.body(G.Art.hero(), 'win'), W / 2, 196);
-      if (this.shown >= this.rows.length && (this.t >> 4) % 2) F.draw(ctx, 'PRESS ATTACK', W / 2, 192, C.white, { align: 'center' });
+      F.draw(ctx, 'SCORE ' + String(G.session.score).padStart(7, '0'), 46, 124, C.yellow, { shadow: C.ink });
+      // the grade, big
+      const gx = 232, gy = 60;
+      F.draw(ctx, 'GRADE', gx, gy - 4, C.greyL, { align: 'center', shadow: C.ink });
+      if (this.shown >= this.rows.length) {
+        const k = Math.min(1, this.doneT / 12), sc = k < 1 ? 9 - Math.round(k * 3) : 6;
+        F.draw(ctx, this.grade, gx, gy + 8, GRADE_COL[this.grade], { align: 'center', scale: sc, shadow: C.ink, outline: true });
+      } else F.draw(ctx, '?', gx, gy + 8, C.greyD, { align: 'center', scale: 6, shadow: C.ink });
+      G.Gfx.draw(ctx, G.Art.body(G.Art.hero(), 'win'), 90, 190);
+      if (this.shown >= this.rows.length && (this.t >> 4) % 2) F.draw(ctx, 'PRESS ATTACK', W / 2 + 40, 190, C.white, { align: 'center', shadow: C.ink });
     }
   }
 
