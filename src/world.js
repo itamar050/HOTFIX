@@ -169,10 +169,23 @@
       }
       return null;
     }
-    registerHit(dmg) {
-      this.combo++; this.comboT = 110; this.comboShow = 8;
-      this.maxCombo = Math.max(this.maxCombo, this.combo);
+    // Combo counts distinct hit events. With a target, a target already counted within the last
+    // 150 frames (one grab/knee/throw burst) only refreshes the combo timer. startGrab clears it.
+    burstClear(target) { if (this.burstSeen) this.burstSeen.delete(target); }
+    registerHit(dmg, target) {
+      let count = true;
+      if (target) {
+        if (!this.burstSeen) this.burstSeen = new Map();
+        const f = this.burstSeen.get(target);
+        if (f !== undefined && G.frame - f < 150) count = false;
+        else this.burstSeen.set(target, G.frame);
+        if (this.burstSeen.size > 64) for (const [k, v] of this.burstSeen) if (G.frame - v >= 150) this.burstSeen.delete(k);
+      }
+      this.comboT = 110; this.comboShow = 8;
       G.session.score += dmg * 10;
+      if (!count) return;
+      this.combo++;
+      this.maxCombo = Math.max(this.maxCombo, this.combo);
       if (this.combo > 2) G.Audio.sfx('combo');
       if (this.combo % 10 === 0) { this.player.say('combo', true); this.fx.text(this.player.x, this.player.y - 56, this.combo + ' HIT COMBO!', C.yellow, 60); this.player.meter = Math.min(100, this.player.meter + 15); }
     }

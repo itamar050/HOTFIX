@@ -33,7 +33,7 @@
   // the two heroes: CODE BRO hits harder and takes more punishment, CODE GIRL is faster
   const HEROES = {
     bro: { name: 'CODE BRO', hp: 120, dmg: 1.2, run: 2.5, sprint: 4.2, jump: 6.75, dashCd: 34, cancel: 0 },
-    girl: { name: 'CODE GIRL', hp: 95, dmg: 1, run: 2.9, sprint: 4.8, jump: 7.15, dashCd: 22, cancel: 1 },
+    girl: { name: 'CODE GIRL', hp: 105, dmg: 1, run: 2.9, sprint: 4.8, jump: 7.15, dashCd: 22, cancel: 1 },
   };
 
   class Player {
@@ -46,6 +46,8 @@
       this.inv = 0; this.flash = 0;
       this.coyote = 0; this.jumpBuf = 0; this.atkBuf = 0; this.dashBuf = 0; this.specBuf = 0;
       this.runT = 0; this.sprint = false; this.dashCd = 0; this.airDash = true; this.airAtk = true;
+      this.airRefresh = true; // stomp / dive-kick hits may refill air moves once per airtime
+      this.specialCd = 0; this.snared = 0; this.snareSrc = null;
       this.atk = null; this.atkName = ''; this.hitList = new Set(); this.connected = false; this.chainT = 0;
       this.grabbed = null; this.knees = 0; this.pushT = 0;
       this.overclock = 0; this.animDist = 0; this.control = true; this.jumping = false; this.skid = 0;
@@ -70,6 +72,7 @@
       if (this.inv > 0) this.inv--;
       if (this.flash > 0) this.flash--;
       if (this.dashCd > 0) this.dashCd--;
+      if (this.specialCd > 0) this.specialCd--;
       if (this.chainT > 0) this.chainT--;
       if (this.dropT > 0) this.dropT--;
       if (this.owed > 0) this.owed = Math.max(0, Math.min(this.owed, this.maxHp - this.hp));
@@ -82,8 +85,19 @@
         if (I.pressed('dash')) this.dashBuf = 6;
         if (I.pressed('special')) this.specBuf = 5;
       }
-      const dx = ctl ? I.dirX() : 0;
-      if (this.onGround) { this.coyote = 6; this.airDash = true; this.airAtk = true; } else if (this.coyote > 0) this.coyote--;
+      // snare (Cable Tangler): no walking, jumping or dashing; mashing attack/jump loosens it
+      if (this.snared > 0) {
+        const src = this.snareSrc;
+        if (!['normal', 'attack'].includes(this.state) || (src && (src.dead || src.dying || src.hp <= 0))) this.snared = 0;
+        else {
+          this.snared--;
+          if (ctl && (I.pressed('attack') || I.pressed('jump'))) this.snared = Math.max(0, this.snared - 8);
+          this.jumpBuf = 0; this.dashBuf = 0;
+        }
+        if (this.snared <= 0) { this.snared = 0; this.snareSrc = null; }
+      }
+      const dx = ctl && !this.snared ? I.dirX() : 0;
+      if (this.onGround) { this.coyote = 6; this.airDash = true; this.airAtk = true; this.airRefresh = true; } else if (this.coyote > 0) this.coyote--;
       this.h = this.crouching ? 24 : this.baseH;
 
       const fn = this['st_' + this.state];
@@ -95,6 +109,7 @@
         if (!(this.state === 'dash' && this.t < 10 && !this.onGround)) this.vy = Math.min(this.vy + g, G.MAXFALL);
       }
       const wasGround = this.onGround;
+      if (this.snared > 0 && this.onGround) this.vx = 0;
       w.level.move(this, w.plats);
       if (this.onGround && !wasGround) this.land(w);
       if (this.jumping && this.vy >= 0) this.jumping = false;
@@ -160,7 +175,7 @@
         const e = w.findStomp(this);
         if (e) {
           e.takeHit({ dmg: 5, kb: 0.5, kby: 0, dir: this.face, stun: 30, type: 'stomp', breakGuard: true, from: this }, w);
-          this.vy = I.down('jump') ? -7.4 : -5.5; this.jumping = I.down('jump'); this.airDash = true; this.airAtk = true;
+          this.vy = I.down('jump') ? -7.4 : -5.5; this.jumping = I.down('jump'); this.airReset();
           G.Audio.sfx('stomp'); w.fx.spark(this.x, this.y, false); w.registerHit(5);
         }
       }
@@ -228,7 +243,7 @@
       if (this.t >= A.act[0] && this.t <= A.act[1]) this.doHits(w, A);
       // chain into the next attack on hit; uppercut can be jump-cancelled for juggles
       if (A.next && this.t >= A.cancel - this.stats.cancel && this.atkBuf > 0 && this.connected) { this.atkBuf = 0; this.doAttack(w, A.next); return; }
-      if (this.atkName === 'upper' && this.connected && this.t > 8 && this.jumpBuf > 0) { this.setState('normal'); this.jump(w); this.airAtk = true; return; }
+      if (this.atkName === 'upper' && this.connected && this.t > 8 && this.jumpBuf > 0) { this.setState('normal'); this.jump(w); this.airReset(); return; }
       if (this.t >= A.dur && !(A.air && !this.onGround)) { this.setState('normal'); this.chainT = 22; this.crouching = !!A.low && I.down('down'); }
       if (A.air && this.t >= A.dur) { this.state = 'normal'; this.chainT = 0; }
     }
@@ -265,8 +280,21 @@
           w.registerHit(A.dmg);
           this.meter = Math.min(100, this.meter + A.dmg * 1.4);
         }
-        if (this.atkName === 'dive') { this.vy = -5.6; this.setState('normal'); this.airAtk = true; this.airDash = true; this.jumping = false; return; }
+        if (this.atkName === 'dive') { this.vy = -5.6; this.setState('normal'); this.airReset(); this.jumping = false; return; }
       }
+    }
+
+    // refill air dash + air attack, but only once per airtime (re-armed on landing)
+    airReset() {
+      if (!this.airRefresh) return;
+      this.airRefresh = false; this.airDash = true; this.airAtk = true;
+    }
+
+    // Cable Tangler contract: cannot walk/jump/dash for up to `frames` (cap 90), attacks still work
+    snare(frames, source) {
+      if (!['normal', 'attack'].includes(this.state) || this.inv > 0 || this.state === 'dead') return false;
+      this.snared = Math.max(this.snared, Math.min(90, frames | 0)); this.snareSrc = source || null;
+      return true;
     }
 
     // owed health (the HOTFIX cost) comes back as hits land
@@ -294,9 +322,11 @@
 
     trySpecial(w) {
       this.specBuf = 0;
+      if (this.specialCd > 0) return;
       if (this.meter >= 100) this.meter = 0;
       else if (this.hp > 1) { const c = Math.min(10, this.hp - 1); this.hp -= c; this.owed += c; } // never lethal
       else { w.fx.text(this.x, this.y - 48, 'LOW HP!', G.C.red, 40); return; }
+      this.specialCd = 120;
       this.setState('special'); this.inv = Math.max(this.inv, 50); this.vx = 0; this.crouching = false;
       if (!this.onGround) this.vy = -2;
       G.Audio.sfx('special'); this.say('special', true);
@@ -316,7 +346,7 @@
             const air = e.isEnemy ? w.preHit(e) : false;
             const r = e.takeHit({ dmg: 16, kb: 4, kby: -5, dir: cx < this.x ? -1 : 1, knock: true, breakGuard: true, stun: 40, type: 'special', from: this }, w);
             if (r && e.isEnemy) {
-              w.fx.spark(cx, cy, true); w.registerHit(16); this.recoverOwed(1);
+              w.fx.spark(cx, cy, true); w.registerHit(16, e); // no refund from the special's own burst
               w.postHit(e, air, { heavy: true, knock: true, noFreeze: true, noShake: true });
               if (e.hp <= 0) this.specKill = true;
             }
@@ -329,7 +359,7 @@
 
     // ---- grab, knee, throw -------------------------------------------------------------
     startGrab(w, e) {
-      this.grabbed = e; e.setHeld(this, w);
+      this.grabbed = e; e.setHeld(this, w); w.burstClear(e);
       this.setState('grab'); this.knees = 0; this.vx = 0; this.kneeT = 0; this.pushT = 0;
       G.Audio.sfx('step');
     }
@@ -349,7 +379,7 @@
           const last = this.knees >= 3;
           e.takeHit({ dmg: last ? 7 : 4, kb: last ? 3.5 : 0, kby: last ? -3.5 : 0, dir: this.face, knock: last, stun: 30, type: 'knee', from: this, grabHit: !last }, w);
           w.fx.spark(e.x - this.face * 3, this.y - 20, last); G.Audio.sfx(last ? 'heavy' : 'punch');
-          w.hitstop(last ? 6 : 3); if (last) w.shake(2); e.flash = 2; w.registerHit(4); this.recoverOwed(1); this.meter = Math.min(100, this.meter + 5);
+          w.hitstop(last ? 6 : 3); if (last) w.shake(2); e.flash = 2; w.registerHit(4, e); this.recoverOwed(1); this.meter = Math.min(100, this.meter + 5);
           if (last) { this.grabbed = null; this.kneeT = 0; this.setState('normal'); this.chainT = 0; return; }
         }
         return;
@@ -369,7 +399,7 @@
       if (this.t === 8 && e) {
         this.face = -this.face;
         e.thrown(this.face, w);
-        this.grabbed = null; G.Audio.sfx('throw'); w.registerHit(2);
+        this.grabbed = null; G.Audio.sfx('throw'); w.registerHit(2, e);
       }
       if (this.t >= 20) this.setState('normal');
     }
@@ -379,7 +409,7 @@
       if (this.inv > 0 || this.state === 'dead' || w.cutscene) return false;
       const mult = G.session ? G.session.dmgMult : 1;
       this.hp -= Math.max(1, Math.round(hit.dmg * mult));
-      this.flash = 8; this.releaseGrab(); this.crouching = false;
+      this.flash = 8; this.releaseGrab(); this.crouching = false; this.snared = 0; this.snareSrc = null;
       w.comboBreak(); this.owed = 0; // owed health is lost
       G.Audio.sfx('hurt'); w.shake(4); w.hitstop(4);
       const dir = hit.dir || (hit.from ? Math.sign(this.x - hit.from.x) || 1 : 1);
