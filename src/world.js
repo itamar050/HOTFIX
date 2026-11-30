@@ -512,8 +512,8 @@
       }
       // tip banner (non-blocking, bottom)
       if (this.tipCur && !this.dialog) {
-        // 2x text on a solid panel so it reads at 1x
-        const lines = F.wrap(this.tipCur, 24), bw = Math.max(...lines.map((l) => F.width(l, 2))) + 14, bh = lines.length * 16 + 8;
+        // 1x text on a solid, bordered panel: readable without covering the fight
+        const lines = F.wrap(this.tipCur, 44), bw = Math.max(...lines.map((l) => F.width(l))) + 14, bh = lines.length * 9 + 7;
         // bottom of the screen, flipping to the top when the player is down there
         const psy = this.player.y - this.cam.y, atTop = psy > H - bh - 50;
         const bx = Math.round((W - bw) / 2), by = atTop ? 44 : H - bh - 6, a = Math.min(1, this.tipT / 15, (190 - this.tipT) / 10 + 0.3);
@@ -521,7 +521,7 @@
         ctx.fillStyle = C.yellow; ctx.fillRect(bx - 2, by - 2, bw + 4, bh + 4);
         ctx.fillStyle = C.ink; ctx.fillRect(bx, by, bw, bh);
         F.draw(ctx, 'TIP', bx + 3, by - 6, C.cyan, { shadow: C.ink, outline: true });
-        lines.forEach((l, i) => F.draw(ctx, l, W / 2, by + 5 + i * 16, C.white, { align: 'center', scale: 2, shadow: C.navy }));
+        lines.forEach((l, i) => F.draw(ctx, l, W / 2, by + 4 + i * 9, C.white, { align: 'center', shadow: C.navy }));
         ctx.restore();
       }
       // GO arrow
