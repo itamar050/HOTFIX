@@ -209,6 +209,7 @@ the bottom (end each chunk with the ground row and two fill rows). Legend:
 | `g` | Glitchbot | `b` | Virus blob |
 | `m` | Middle manager | `d` | Security drone |
 | `f` | Firewall brute | `B` | breakable prop (random drop) |
+| `i` | Intern Rusher | `t` | Cable Tangler |
 | `C` | coffee (+25 HP) | `E` | energy drink (+15 HP, overclock, focus) |
 | `P` | code patch (full HP) | `U` | 1UP |
 | `o` | data bit (100 = 1UP) | `S` | spring |

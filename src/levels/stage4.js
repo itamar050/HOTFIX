@@ -17,8 +17,8 @@ G.Stages.push({
     ],
   }],
   arenas: [
-    { waves: [['bot:L', 'bot:R', 'manager:R:30'], ['brute:L', 'drone:R'], ['blob:T', 'blob:T', 'bot:L', 'brute:R:30']] },
-    { waves: [['brute:L', 'brute:R'], ['manager:L', 'manager:R', 'drone:L:30', 'drone:R:30']] },
+    { waves: [['bot:L', 'intern:R', 'manager:R:30'], ['brute:L', 'drone:R', 'tangler:R:30'], ['blob:T', 'blob:T', 'bot:L', 'brute:R:30']] },
+    { waves: [['brute:L', 'brute:R'], ['tangler:L', 'tangler:R:40', 'intern:L:30', 'drone:R:30', 'manager:R:60']] },
   ],
   boss: {
     type: 'nexus',
@@ -86,7 +86,7 @@ A....2........2.....
 .............==========.............
 ....................................
 ....................................
-.K....S......g........m......S...B..
+.K....S......i........m......S...B..
 ####################################
 ####################################
 ####################################`,

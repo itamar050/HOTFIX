@@ -52,10 +52,41 @@
         return spawn.call(this, type, side, arena);
       };
       P.updateArenas = function () { Tokens.flush(this); return upd.call(this); };
+      // new enemy types: warm their sprites before the fight, and place map spawns 'i' (intern
+      // rusher) and 't' (cable tangler), which world.js does not know about
+      const build = P.build;
+      P.build = function (cpIndex) {
+        const styles = new Set();
+        for (const a of this.def.arenas || []) for (const wv of a.waves) for (const sp of wv) { if (sp.startsWith('intern')) styles.add('intern'); if (sp.startsWith('tangler')) styles.add('tangler'); }
+        for (const sp of this.level.spawns) if (Tokens.EXTRA_SPAWNS[sp.ch]) styles.add(Tokens.EXTRA_SPAWNS[sp.ch]);
+        if (styles.size) G.Art.prewarm([...styles]);
+        build.call(this, cpIndex);
+        const cps = this.level.spawns.filter((q) => q.ch === 'K'), cp = cpIndex >= 0 ? cps[cpIndex] : null, skipX = cp ? cp.x : -1;
+        for (const sp of this.level.spawns) {
+          const type = Tokens.EXTRA_SPAWNS[sp.ch];
+          if (!type || sp.x < skipX) continue;
+          const e = new G.EnemyTypes[type](sp.x, sp.y); e.type = type; this.addEnemy(e);
+        }
+      };
     },
   };
   G.Tokens = Tokens;
   addEventListener('load', () => Tokens.install());
+
+  // ---- readability: "!" icon over a winding-up enemy, light rim on the dark stages -----------
+  function warnIcon(ctx, x, y) {
+    x = Math.round(x); y = Math.round(y) - ((G.frame >> 3) & 1);
+    ctx.fillStyle = '#1a1020'; ctx.fillRect(x - 4, y - 11, 8, 11);
+    ctx.fillStyle = '#ffe14a'; ctx.fillRect(x - 3, y - 10, 6, 9);
+    ctx.fillStyle = '#d01818'; ctx.fillRect(x - 1, y - 9, 2, 5); ctx.fillRect(x - 1, y - 3, 2, 2);
+  }
+  const RIM = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const RIMS = { cloud: '#9fe0ff', core: '#ffc08a' };
+  function rimColor() {
+    const sc = G.game && G.game.scene, wd = sc && sc.world;
+    return (wd && wd.def && RIMS[wd.def.theme]) || null;
+  }
+  G.Enemy_warnIcon = warnIcon;
 
   class Enemy {
     constructor(x, y, o = {}) {
@@ -149,7 +180,7 @@
       if (!this.active || this.state === 'dead' || this.state === 'down' || this.state === 'getup' || this.inv > 0) return false;
       if (this.dying && this.state !== 'downAir' && this.state !== 'thrown') return false;
       if (this.guard && this.guard(hit, w)) return 'block';
-      this.hp -= hit.dmg; this.flash = 6;
+      this.hp -= hit.dmg; this.flash = 6; this.telegraph = false; this.hitDone = false;
       w.showEnemy(this);
       if (this.state === 'held' && hit.grabHit && this.hp > 0) return true;
       if (this.state === 'held') this.holder = null;
@@ -186,18 +217,23 @@
     c_held(w) { this.vx = 0; this.vy = 0; if (this.t > 110 || !this.holder || this.holder.grabbed !== this) this.release(); }
     c_thrown(w) {
       for (const e of w.enemies) {
-        if (e === this || this.hitSet.has(e) || !e.active || e.isBoss && e.state !== 'idle') continue;
+        if (e === this || this.hitSet.has(e) || !e.active || e.dying || e.isBoss && e.state !== 'idle') continue;
         const hb = e.hurtbox(), mb = this.hurtbox();
         if (hb && mb && U.overlap(hb, mb)) {
-          this.hitSet.add(e);
-          if (e.takeHit({ dmg: 8, kb: 3, kby: -3, dir: Math.sign(this.vx) || 1, knock: true, stun: 30, from: this }, w)) {
-            w.fx.spark(e.x, e.y - 20, true); G.Audio.sfx('heavy'); w.registerHit(8);
+          this.hitSet.add(e); // once per hit enemy
+          const dir = Math.sign(this.vx) || 1;
+          if (e.takeHit({ dmg: 8, kb: 3, kby: -3, dir, knock: true, breakGuard: true, stun: 30, from: this }, w)) {
+            // a thrown body always knocks its victim down (even those that shrug off normal knock)
+            if (!e.dying && !e.isBoss && !e.flying && e.state !== 'downAir' && e.state !== 'down') {
+              e.telegraph = false; e.setState('downAir'); e.bounced = false; e.onGround = false; e.vx = dir * 3; e.vy = -3;
+            }
+            w.fx.spark(e.x, e.y - 20, true); G.Audio.sfx('heavy'); w.registerHit(8, e);
           }
         }
       }
       if (this.onGround && this.t > 3) {
         this.hp -= 10; this.flash = 6; w.shake(4); G.Audio.sfx('heavy'); w.fx.dust(this.x, this.y, 0, 6);
-        w.registerHit(10); w.showEnemy(this);
+        w.registerHit(10, this); w.showEnemy(this);
         if (this.hp <= 0) { this.hp = 0; this.dying = true; w.onEnemyKO(this); }
         this.setState('downAir'); this.bounced = false; this.vy = -2.5; this.onGround = false; this.vx *= 0.5;
       }
@@ -239,9 +275,12 @@
       if (!this.active) return;
       if (this.state === 'dead' && (this.t >> 1) % 2) return;
       let spr = this.sprite();
+      const rim = rimColor();
+      if (rim && !this.dying) for (const [ox, oy] of RIM) G.Gfx.draw(ctx, G.Gfx.tinted(spr, rim), this.x + ox, this.y + 1 + oy, this.face < 0);
       if (this.flash > 0) spr = G.Gfx.tinted(spr, '#ffffff');
       else if (this.telegraph && (G.frame >> 1) % 2) spr = G.Gfx.tinted(spr, '#ff5050');
       G.Gfx.draw(ctx, spr, this.x, this.y + 1, this.face < 0);
+      if (this.telegraph && !this.dying) warnIcon(ctx, this.x, this.y - this.h - 4);
       if (G.DEBUG) { const hb = this.hurtbox(); if (hb) { ctx.strokeStyle = '#ff0'; ctx.strokeRect(hb.x + 0.5, hb.y + 0.5, hb.w, hb.h); } }
     }
   }
@@ -435,6 +474,7 @@
       if (this.flash > 0) spr = G.Gfx.tinted(spr, '#ffffff');
       if (this.dying) { ctx.save(); ctx.translate(Math.round(this.x), Math.round(this.y - 6)); ctx.rotate(this.t * 0.3); G.Gfx.draw(ctx, spr, 0, 6, false); ctx.restore(); return; }
       G.Gfx.draw(ctx, spr, this.x, this.y, this.face < 0);
+      if (this.aiming) warnIcon(ctx, this.x, this.y - 22);
     }
   }
 
@@ -482,6 +522,159 @@
     }
   }
 
+
+  // ---- INTERN RUSHER: fast, fragile charger --------------------------------------------------
+  // At 60-160 px on the same height it scuffs its feet (24-frame windup, "!"), then runs a
+  // straight line of up to 180 px. It cannot turn: jump or step onto a platform to dodge. A
+  // missed charge ends in a 40-frame stumble, the punish window.
+  class Intern extends Enemy {
+    constructor(x, y) {
+      super(x, y, { hp: 11, name: 'INTERN RUSHER', style: 'intern', score: 90, speed: 1.45, w: 12, h: 34, kbMul: 1.1 });
+      this.atkStates = ['windup', 'charge'];
+      this.poses = {
+        idle: () => 'idle' + (Math.floor((G.frame + this.x) / 9) % 2),
+        walk: () => 'run' + (Math.floor(G.frame / 4) % 8),
+        windup: () => ((G.frame >> 2) % 2 ? 'rushW' : 'rushW2'),
+        charge: () => 'sprint' + (Math.floor(G.frame / 3) % 8),
+        stumble: 'stumble',
+      };
+      this.debris = ['#8ec4f0', '#b89a6a', '#ffffff']; this.bitColor = '#8ec4f0';
+    }
+    ai(w) {
+      const p = w.player, d = this.dist(w), ad = Math.abs(d), dy = Math.abs(p.y - this.y);
+      this.telegraph = false;
+      switch (this.state) {
+        case 'idle': case 'walk': {
+          if (p.state === 'dead') { this.vx = U.approach(this.vx, 0, 0.3); this.state = 'idle'; break; }
+          this.face = Math.sign(d) || this.face;
+          const can = this.atkCd <= 0 && this.canAttack(w);
+          if (can && ad >= 60 && ad <= 160 && dy < 14) { this.windup('windup'); break; }
+          if (ad > 150) {
+            if (this.ledge(w, this.face)) { this.vx = 0; this.state = 'idle'; }
+            else { this.vx = U.approach(this.vx, this.face * this.speed, 0.25); this.state = 'walk'; }
+          } else if (ad < 70 && !this.ledge(w, -this.face)) { this.vx = U.approach(this.vx, -this.face * this.speed, 0.25); this.state = 'walk'; }
+          else { this.vx = U.approach(this.vx, 0, 0.3); this.state = 'idle'; }
+          break;
+        }
+        case 'windup':
+          this.vx = 0; this.telegraph = true;
+          if (this.t % 6 === 0) w.fx.dust(this.x - this.face * 6, this.y, 0, 2);
+          if (this.t >= 24) { this.setState('charge'); this.startX = this.x; this.px = this.x; this.vx = this.face * 5.2; G.Audio.sfx('dash'); }
+          break;
+        case 'charge': {
+          this.vx = this.face * 5.2; // no turning, no braking
+          if (this.t % 4 === 0) w.fx.dust(this.x - this.face * 8, this.y, 0, 1);
+          if (this.hitPlayer(w, this.front(-2, -32, 16, 30), { dmg: 8, kb: 3, kby: -3, knock: true })) { this.stumbleLen = 22; this.setState('stumble'); break; }
+          const blocked = this.t > 3 && Math.abs(this.x - this.px) < 0.5;
+          if (Math.abs(this.x - this.startX) >= 180 || blocked || this.ledge(w, this.face)) { this.stumbleLen = 40; this.setState('stumble'); w.fx.dust(this.x, this.y, 0, 5); }
+          this.px = this.x;
+          break;
+        }
+        case 'stumble': this.vx = U.approach(this.vx, 0, 0.25); if (this.t >= this.stumbleLen) { this.setState('idle'); this.atkCd = U.randi(60, 100); } break;
+      }
+    }
+    canGrab() { return this.state !== 'charge' && super.canGrab(); }
+  }
+
+  // ---- CABLE TANGLER: slow server-room bot, fires a ground cable that snares and reels in ------
+  class Tangler extends Enemy {
+    constructor(x, y) {
+      super(x, y, { hp: 24, name: 'CABLE TANGLER', style: 'tangler', score: 220, speed: 0.6, w: 14, h: 38 });
+      this.atkStates = ['windup', 'fire', 'pull'];
+      this.poses = { idle: 'stand', walk: () => 'march' + (Math.floor(G.frame / 8) % 8), windup: 'cableW', fire: 'cableF', pull: 'cableF', recover: 'stand' };
+      this.debris = ['#5a7a78', '#e08a2a', '#7ae0e0']; this.bitColor = '#e08a2a';
+      this.cable = null;
+    }
+    onWake(w) { if (w.tip) w.tip('tangler', 'CABLE TANGLER: mash X/Z to break free!'); }
+    // is the player still snared by me? (their snare state if it exposes one, else my own timer)
+    snaredNow(p) {
+      const v = p.snareT !== undefined ? p.snareT : p.snared;
+      if (v !== undefined) return !!v && this.t < 100;
+      return this.t < 62;
+    }
+    breakCable(w, cd = 180) {
+      const p = w.player;
+      if (this.snaring) { if (p.endSnare) p.endSnare(this); else if (p.breakSnare) p.breakSnare(this); }
+      this.snaring = false;
+      if (this.cable) this.cable.retract = 10;
+      this.atkCd = Math.max(this.atkCd, cd);
+      w.tanglerCd = w.time + 180; // nobody chain-snares
+    }
+    takeHit(hit, w) {
+      const r = super.takeHit(hit, w);
+      if (r && r !== 'block' && this.cable && this.cable.retract <= 0) this.breakCable(w, 120);
+      return r;
+    }
+    setHeld(h) { if (this.cable && this.world) this.breakCable(this.world, 120); super.setHeld(h); }
+    update(w) { this.world = w; super.update(w); if (this.cable && this.cable.retract > 0 && --this.cable.retract <= 0) this.cable = null; }
+    ai(w) {
+      const p = w.player, d = this.dist(w), ad = Math.abs(d), dy = Math.abs(p.y - this.y);
+      this.telegraph = false;
+      switch (this.state) {
+        case 'idle': case 'walk': {
+          if (p.state === 'dead') { this.vx = 0; this.state = 'idle'; break; }
+          this.face = Math.sign(d) || this.face;
+          const can = this.atkCd <= 0 && this.canAttack(w) && (w.tanglerCd || 0) <= w.time && !!p.snare;
+          if (can && ad >= 40 && ad <= 120 && dy < 20) { this.windup('windup'); break; }
+          if (ad > 100) {
+            if (this.ledge(w, this.face)) { this.vx = 0; this.state = 'idle'; }
+            else { this.vx = U.approach(this.vx, this.face * this.speed, 0.1); this.state = 'walk'; }
+          } else if (ad < 45 && !this.ledge(w, -this.face)) { this.vx = U.approach(this.vx, -this.face * this.speed * 0.7, 0.1); this.state = 'walk'; }
+          else { this.vx = U.approach(this.vx, 0, 0.2); this.state = 'idle'; }
+          break;
+        }
+        case 'windup':
+          this.vx = 0; this.telegraph = true;
+          if (this.t >= 30) { this.setState('fire'); this.cable = { x0: this.x + this.face * 8, dir: this.face, len: 0, retract: 0 }; G.Audio.sfx('throw'); }
+          break;
+        case 'fire': {
+          this.vx = 0;
+          const c = this.cable;
+          c.len += 3.5;
+          const tipX = c.x0 + c.dir * c.len;
+          if (w.level.solid(Math.floor(tipX / G.TS), Math.floor((this.y - 6) / G.TS))) { this.breakCable(w, 100); this.setState('recover'); break; }
+          const box = { x: Math.min(c.x0, tipX), y: this.y - 10, w: Math.max(2, c.len), h: 10 };
+          const pb = p.hurtbox();
+          if (p.state !== 'dead' && pb && U.overlap(box, pb) && p.snare) {
+            p.snare(60, this); this.snaring = true; this.setState('pull'); G.Audio.sfx('warn'); break;
+          }
+          if (c.len >= 140) { this.breakCable(w, 100); this.setState('recover'); }
+          break;
+        }
+        case 'pull': {
+          this.vx = 0;
+          if (p.state === 'dead' || !this.snaredNow(p)) { this.breakCable(w); this.setState('recover'); break; }
+          const dir = Math.sign(this.x - p.x) || 1;
+          if (Math.abs(this.x - p.x) > 20) {
+            const nx = p.x + dir * 2;
+            if (!w.level.solid(Math.floor((nx + dir * 6) / G.TS), Math.floor((p.y - 8) / G.TS))) p.x = nx;
+          }
+          break;
+        }
+        case 'recover': this.vx = 0; if (this.t >= 36) this.setState('idle'); break;
+      }
+    }
+    draw(ctx) {
+      super.draw(ctx);
+      const c = this.cable, w = this.world;
+      if (!c || !this.active || !w) return;
+      const k = c.retract > 0 ? c.retract / 10 : 1;
+      const dark = (x, y) => { ctx.fillStyle = '#4a2a0c'; ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 4, 4); };
+      const lite = (x, y) => { ctx.fillStyle = (Math.round(x) >> 2) & 1 ? '#ffb040' : '#e08a2a'; ctx.fillRect(Math.round(x), Math.round(y), 2, 2); };
+      let x0, y0, x1, y1;
+      if (this.state === 'pull') { x0 = this.x + this.face * 8; y0 = this.y - 22; x1 = w.player.x; y1 = w.player.y - 18; }
+      else { x0 = c.x0; y0 = this.y - 5; x1 = c.x0 + c.dir * c.len * k; y1 = this.y - 5; }
+      const n = Math.max(2, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2));
+      for (const pass of [dark, lite]) {
+        for (let i = 0; i <= n; i++) {
+          const t = i / n, sag = this.state === 'pull' ? Math.sin(t * Math.PI) * 4 : 0;
+          pass(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + sag);
+        }
+      }
+      if (this.state === 'fire') { ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(x1) - 1, Math.round(y1) - 2, 3, 3); }
+    }
+  }
+
   // grab rules shared by every enemy
   Enemy.prototype.canGrab = function () {
     if (!this.grabbable || this.dying || this.isBoss) return false;
@@ -490,5 +683,6 @@
   };
 
   G.Enemy = Enemy;
-  G.EnemyTypes = { bot: Bot, blob: Blob, manager: Manager, drone: Drone, brute: Brute };
+  G.EnemyTypes = { bot: Bot, blob: Blob, manager: Manager, drone: Drone, brute: Brute, intern: Intern, tangler: Tangler };
+  Tokens.EXTRA_SPAWNS = { i: 'intern', t: 'tangler' };
 })();
