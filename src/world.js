@@ -142,6 +142,7 @@
         else if (dx < 70) this.tip('attack', 'X = ATTACK. KEEP PRESSING FOR A COMBO');
         if (dx < 40 && ['hurt', 'stun'].includes(e.state) && e.canGrab && e.canGrab()) this.tip('grab', 'STAGGERED? WALK INTO THEM TO GRAB. ATTACK = KNEE');
       }
+      if (p.state === 'grab') this.tip('grabbed', 'GRABBED! X = KNEE, BACK + X = THROW');
       if ((p.ground === 'oneway' || p.ground === 'plat') && p.onGround) this.tip('drop', 'DOWN + JUMP DROPS THROUGH THIN PLATFORMS');
       if (p.meter >= 100) this.tip('special', 'METER FULL! C = HOTFIX SPECIAL BLAST');
       if (p.owed > 0) this.tip('owed', 'PURPLE BAR = HEALTH YOU OWE. WIN IT BACK BY LANDING HITS');
@@ -511,13 +512,16 @@
       }
       // tip banner (non-blocking, bottom)
       if (this.tipCur && !this.dialog) {
-        const lines = F.wrap(this.tipCur, 46), bw = Math.max(...lines.map((l) => F.width(l))) + 12, bh = lines.length * 10 + 6;
-        const bx = Math.round((W - bw) / 2), by = H - bh - 6, a = Math.min(1, this.tipT / 15, (190 - this.tipT) / 10 + 0.3);
+        // 2x text on a solid panel so it reads at 1x
+        const lines = F.wrap(this.tipCur, 24), bw = Math.max(...lines.map((l) => F.width(l, 2))) + 14, bh = lines.length * 16 + 8;
+        // bottom of the screen, flipping to the top when the player is down there
+        const psy = this.player.y - this.cam.y, atTop = psy > H - bh - 50;
+        const bx = Math.round((W - bw) / 2), by = atTop ? 44 : H - bh - 6, a = Math.min(1, this.tipT / 15, (190 - this.tipT) / 10 + 0.3);
         ctx.save(); ctx.globalAlpha = Math.max(0, a);
-        ctx.fillStyle = C.white; ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+        ctx.fillStyle = C.yellow; ctx.fillRect(bx - 2, by - 2, bw + 4, bh + 4);
         ctx.fillStyle = C.ink; ctx.fillRect(bx, by, bw, bh);
-        F.draw(ctx, 'TIP', bx + 3, by - 5, C.cyan, { shadow: C.ink, outline: true });
-        lines.forEach((l, i) => F.draw(ctx, l, W / 2, by + 4 + i * 10, C.white, { align: 'center', shadow: C.navy }));
+        F.draw(ctx, 'TIP', bx + 3, by - 6, C.cyan, { shadow: C.ink, outline: true });
+        lines.forEach((l, i) => F.draw(ctx, l, W / 2, by + 5 + i * 16, C.white, { align: 'center', scale: 2, shadow: C.navy }));
         ctx.restore();
       }
       // GO arrow
