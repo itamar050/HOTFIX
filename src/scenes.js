@@ -181,6 +181,15 @@
       backdrop(ctx, this.t, 'cloud');
       F.draw(ctx, 'STAGE SELECT', W / 2, 30, C.yellow, { align: 'center', scale: 2, shadow: C.ink });
       this.menu.draw(ctx, W / 2, 80, 16);
+      const hero = G.store.get('hero', 'bro');
+      F.draw(ctx, 'BEST (' + (hero === 'girl' ? 'GIRL' : 'BRO') + ')', 10, 62, C.greyL, { shadow: C.ink });
+      G.Stages.forEach((st, i) => {
+        const r = G.store.get('best.' + hero + '.' + i, null);
+        if (!r || !r.g) return;
+        const y = 80 + i * 16;
+        F.draw(ctx, r.g, 10, y - 1, GRADE_COL[r.g] || C.white, { scale: 2, shadow: C.ink });
+        F.draw(ctx, String(r.s), 28, y, C.cyan, { shadow: C.ink });
+      });
       F.draw(ctx, 'FINISH A STAGE TO UNLOCK THE NEXT', W / 2, 200, C.greyL, { align: 'center', shadow: C.ink });
     }
   }
@@ -321,10 +330,16 @@
   }
 
   // ---- Stage clear tally --------------------------------------------------------------------------
-  const PAR = [90, 95, 120, 170]; // par times in seconds per stage
+  // Par times (s). The near-perfect QA bot clears in about 68-78 / 71-73 / 97-117 / 139-170 s, so a
+  // strong human run (bot +15-25%) lands on par: 90 / 90 / 130 / 185.
+  const PAR = [90, 90, 130, 185];
   const GRADE_COL = { S: '#ffe14d', A: '#4be05a', B: '#3ff2ff', C: '#ff8a1e', D: '#9aa0b4' };
   const GRADE_BONUS = { S: 5000, A: 3000, B: 1500, C: 500, D: 0 };
-  // grade from time vs par (0-4 points), max combo (0-3) and damage taken (0-3): 10 = perfect
+  // grade from time vs par (0-4 points), max combo (0-3) and damage taken (0-3): 10 = perfect.
+  // time: <=0.75 par 4, <=par 3, <=1.3 par 2, <=1.7 par 1, else 0. combo: 25+ 3, 15+ 2, 8+ 1.
+  // damage: none 3, <=30 2, <=70 1. Grade: 9+ S, 7+ A, 5+ B, 3+ C, else D.
+  // S therefore needs e.g. par time + a 25 combo + no damage; a first-time clear (~1.4 par,
+  // combo ~10, 50 damage = 1+1+1 = 3 points) gets C, a decent one (par, 15 combo, 30 damage) B.
   function gradeFor(secs, par, maxCombo, dmg) {
     const tp = secs <= par * 0.75 ? 4 : secs <= par ? 3 : secs <= par * 1.3 ? 2 : secs <= par * 1.7 ? 1 : 0;
     const cp = maxCombo >= 25 ? 3 : maxCombo >= 15 ? 2 : maxCombo >= 8 ? 1 : 0;
@@ -351,6 +366,13 @@
       this.shown = 0; this.counting = 0; this.cur = 0; this.doneT = 0;
       G.session.checkpoint = -1;
       G.store.set('unlocked', Math.max(G.store.get('unlocked', 1), Math.min(G.Stages.length, i + 2)));
+      // best grade / score per stage and hero, shown on the stage select
+      const hero = (G.session && G.session.hero) || 'bro', key = 'best.' + hero + '.' + i;
+      const total = G.session.score + this.rows.reduce((a, r) => a + r[1], 0);
+      const old = G.store.get(key, null) || {};
+      const rank = 'DCBAS';
+      this.newBest = !old.g || rank.indexOf(this.grade) > rank.indexOf(old.g);
+      G.store.set(key, { g: this.newBest ? this.grade : old.g, s: Math.max(old.s || 0, total) });
     }
     update() {
       this.t++;
@@ -379,6 +401,7 @@
       ctx.fillStyle = 'rgba(8,6,20,0.78)'; ctx.fillRect(30, 14, W - 60, H - 28);
       F.draw(ctx, 'STAGE CLEAR!', W / 2, 20, C.yellow, { align: 'center', scale: 2, shadow: C.redD });
       F.draw(ctx, `TIME ${this.time}  PAR ${this.par}  DAMAGE TAKEN ${this.dmg}`, W / 2, 40, C.greyL, { align: 'center', shadow: C.ink });
+      if (this.newBest && this.shown >= this.rows.length && (this.t >> 3) % 2) F.draw(ctx, 'NEW BEST!', 232, 98, C.yellow, { align: 'center', shadow: C.ink });
       this.rows.forEach(([label, v], k) => {
         if (k > this.shown) return;
         const val = k < this.shown ? v : this.cur;

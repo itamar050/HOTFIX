@@ -80,11 +80,17 @@
   addEventListener('load', () => Tokens.install());
 
   // ---- readability: "!" icon over a winding-up enemy, light rim on the dark stages -----------
-  function warnIcon(ctx, x, y) {
+  // 9 px "!" on a 10x15 yellow plate with a black outline; `age` = frames since the windup
+  // started, the first frame is drawn small and the second large (1-frame pop)
+  function warnIcon(ctx, x, y, age = 99) {
     x = Math.round(x); y = Math.round(y) - ((G.frame >> 3) & 1);
-    ctx.fillStyle = '#1a1020'; ctx.fillRect(x - 4, y - 11, 8, 11);
-    ctx.fillStyle = '#ffe14a'; ctx.fillRect(x - 3, y - 10, 6, 9);
-    ctx.fillStyle = '#d01818'; ctx.fillRect(x - 1, y - 9, 2, 5); ctx.fillRect(x - 1, y - 3, 2, 2);
+    ctx.save(); ctx.translate(x, y);
+    if (age < 2) { const k = age < 1 ? 0.6 : 1.3; ctx.scale(k, k); }
+    ctx.fillStyle = '#000'; ctx.fillRect(-6, -16, 12, 16);
+    ctx.fillStyle = '#ffe14a'; ctx.fillRect(-5, -15, 10, 14);
+    ctx.fillStyle = '#d01818'; ctx.fillRect(-1, -13, 3, 7); ctx.fillRect(-1, -4, 3, 3);
+    ctx.fillStyle = '#000'; ctx.fillRect(-2, -14, 1, 9); ctx.fillRect(-2, -5, 1, 1); // dark edge for contrast
+    ctx.restore();
   }
   const RIM = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   const RIMS = { cloud: '#9fe0ff', core: '#ffc08a' };
@@ -154,7 +160,7 @@
     isAttacking() { return this.active && !this.dead && !this.dying && this.atkStates.includes(this.state); }
     canAttack(w) { return this.age >= Tokens.GRACE && Tokens.free(w, this); }
     // enter a windup state with the uniform tell: red flash for the whole windup + warn sound
-    windup(state) { this.setState(state); this.vx = 0; this.telegraph = true; G.Audio.sfx('warn'); }
+    windup(state) { this.setState(state); this.vx = 0; this.telegraph = true; this.tgT0 = G.frame; G.Audio.sfx('warn'); }
 
     // helpers for AI
     dist(w) { return w.player.x - this.x; }
@@ -286,7 +292,7 @@
       if (this.flash > 0) spr = G.Gfx.tinted(spr, '#ffffff');
       else if (this.telegraph && (G.frame >> 1) % 2) spr = G.Gfx.tinted(spr, '#ff5050');
       G.Gfx.draw(ctx, spr, this.x, this.y + 1, this.face < 0);
-      if (this.telegraph && !this.dying) warnIcon(ctx, this.x, this.y - this.h - 4);
+      if (this.telegraph && !this.dying) warnIcon(ctx, this.x, this.y - this.h - 4, G.frame - (this.tgT0 || 0));
       if (G.DEBUG) { const hb = this.hurtbox(); if (hb) { ctx.strokeStyle = '#ff0'; ctx.strokeRect(hb.x + 0.5, hb.y + 0.5, hb.w, hb.h); } }
     }
   }
@@ -480,7 +486,7 @@
       if (this.flash > 0) spr = G.Gfx.tinted(spr, '#ffffff');
       if (this.dying) { ctx.save(); ctx.translate(Math.round(this.x), Math.round(this.y - 6)); ctx.rotate(this.t * 0.3); G.Gfx.draw(ctx, spr, 0, 6, false); ctx.restore(); return; }
       G.Gfx.draw(ctx, spr, this.x, this.y, this.face < 0);
-      if (this.aiming) warnIcon(ctx, this.x, this.y - 22);
+      if (this.aiming) warnIcon(ctx, this.x, this.y - 22, this.aimT);
     }
   }
 
