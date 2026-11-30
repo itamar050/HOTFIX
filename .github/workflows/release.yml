@@ -71,6 +71,7 @@ jobs:
             Download the zip for your computer, unzip it, and run HOTFIX.
 
             - **Windows:** run `HOTFIX.exe`. If SmartScreen says "Windows protected your PC", click *More info* > *Run anyway* (the app is not code-signed).
+              If nothing happens: unzip everything first (don't run it from inside the zip), right-click the zip > Properties > tick *Unblock* before unzipping, and check Windows Security > App & browser control (Smart App Control blocks unsigned apps). To start without GPU acceleration, run `HOTFIX.exe --safe`. Errors are logged to `%APPDATA%\\HOTFIX\\hotfix.log`.
             - **Mac:** open `HOTFIX.app`. The first time, right-click it > *Open* > *Open* (the app is not notarized).
             - **Linux:** run `./HOTFIX`.
 
