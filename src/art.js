@@ -92,6 +92,38 @@
         '....ccc....',
       ],
     },
+    intern: {
+      pal: { h: '#d8782a', H: '#a04c14', s: '#f4c8a0', S: '#c98c68', k: C.ink, w: '#ffffff', l: '#a8e8ff', m: '#b0303a', f: '#2a2a3a' },
+      rows: [
+        '..h.h.h....',
+        '.hhhhhhhh..',
+        'hhhhhhhhhh.',
+        'hHhhhhhhhh.',
+        'hHhsssshh..',
+        'HSsfffffff.',
+        'HSsfwlfwlf.',
+        '.SsfffffSs.',
+        '.Sssssssss.',
+        '..Ssmmsss..',
+        '...SSSss...',
+      ],
+    },
+    tangler: {
+      pal: { g: '#5a7a78', G: '#34504e', n: '#10201f', c: '#7ae0e0', C: '#c8ffff', o: '#e08a2a', O: '#7a4a14', k: C.ink },
+      rows: [
+        '..o...o.....',
+        '.oOo.oOo....',
+        '..gggggggg..',
+        '.gGggggggggg',
+        '.gGnnnnnnnng',
+        '.gGnnnccnnng',
+        '.gGnnnCcnnng',
+        '.gGnnnnnnnng',
+        '.gGggggggggg',
+        '.gGGGGGGGGG.',
+        '..oOoOoOoO..',
+      ],
+    },
     chad: {
       pal: { y: C.blond, Y: C.blondD, s: '#f2b48a', S: '#c47a50', k: C.ink, w: '#ffffff', r: C.red, t: '#ffffff', g: '#2a2a3a' },
       rows: [
@@ -401,6 +433,61 @@
     },
   };
 
+
+  // INTERN RUSHER: khaki trousers, light-blue shirt, lanyard + badge, coffee cup in hand.
+  STYLES.intern = {
+    thigh: 8, shin: 8, upper: 6, fore: 6, torso: 11, footH: 2, headUp: 6,
+    leg: stdLeg({ leg: '#b89a6a', legD: '#8a7048', shoe: '#f0f0f0', shoeD: '#b0b0b0' }),
+    arm: stdArm({ arm: '#8ec4f0', armD: '#5a8cb8', hand: '#f4c8a0', handD: '#c98c68' }, 3, 3),
+    torsoDraw(p, J) {
+      sg(p, J, J.hip, along(J, 11), '#8ec4f0', 9);
+      ln(p, J, along(J, 1, 4), along(J, 10, 4), '#5a8cb8', 2);
+      ln(p, J, along(J, 10, -1), along(J, 4, -3), '#e0304a', 1.2); // lanyard
+      box(p, J, along(J, 4, -3), -1, 0, 3, 3, '#ffffff'); // badge
+      ln(p, J, along(J, 11, 3), along(J, 2, -4), '#5a4a3a', 1.5); // messenger-bag strap
+      ln(p, J, along(J, 0.5, 5), along(J, 0.5, -5), '#6a5636', 1.5);
+    },
+    head: head('intern'),
+    front(p, J, arm) { // the coffee cup
+      if (J.pose.noItem) return;
+      box(p, J, arm.e, -1, -6, 4, 6, '#ffffff');
+      box(p, J, arm.e, -1, -4, 4, 2, '#c07040');
+      box(p, J, arm.e, -2, -7, 6, 1, '#6a4a30');
+    },
+  };
+
+  // CABLE TANGLER: server-room bot, coiled orange cable around the torso, a coil in the hand.
+  STYLES.tangler = {
+    thigh: 8, shin: 8, upper: 6, fore: 6, torso: 12, footH: 2, headUp: 6,
+    leg: (p, a, k, e, back, J) => {
+      G.Rig.limb(p, a, k, e, back ? '#34504e' : '#5a7a78', sw(J, 3.4));
+      p.circle(k[0], k[1], sw(J, 2), back ? '#10201f' : '#34504e');
+      box(p, J, e, -2, -1.5, 6, 3, back ? '#10201f' : '#24383a');
+    },
+    arm: (p, a, k, e, back, J) => {
+      G.Rig.limb(p, a, k, e, back ? '#34504e' : '#5a7a78', sw(J, 3));
+      p.circle(k[0], k[1], sw(J, 1.6), back ? '#10201f' : '#34504e');
+      fist(p, J, e, back ? '#7a4a14' : '#e08a2a', '#7a4a14', 4);
+    },
+    torsoDraw(p, J) {
+      sg(p, J, J.hip, along(J, 12), '#4a6a68', 11);
+      for (let i = 3; i <= 11; i += 2) { // cable coils
+        ln(p, J, along(J, i, 5.5), along(J, i, -5.5), '#7a4a14', 2);
+        ln(p, J, along(J, i + 0.3, 5), along(J, i + 0.3, -5), '#e08a2a', 1);
+      }
+      box(p, J, along(J, 11, 2), 0, 0, 2, 2, C.cyan);
+      ln(p, J, along(J, 2, -4), along(J, -5, -7), '#e08a2a', 1.5); // dangling cable
+      ln(p, J, along(J, 0.5, 5.5), along(J, 0.5, -5.5), '#10201f', 1.5);
+    },
+    head: head('tangler'),
+    front(p, J, arm) { // coil in the front hand
+      if (J.pose.noItem) return;
+      p.circle(arm.e[0], arm.e[1] + sw(J, 2), sw(J, 3.5), '#7a4a14');
+      p.circle(arm.e[0], arm.e[1] + sw(J, 2), sw(J, 2.4), '#e08a2a');
+      p.circle(arm.e[0], arm.e[1] + sw(J, 2), sw(J, 1), '#7a4a14');
+    },
+  };
+
   STYLES.chad = {
     scale: 1.3, thigh: 8, shin: 8, upper: 6, fore: 6, torso: 13, footH: 3, headUp: 6,
     leg: stdLeg({ leg: C.navy, legD: '#10163a', shoe: '#120c0c', shoeD: '#0a0606' }, 5),
@@ -516,6 +603,11 @@
     point: { lean: -4, bl: [-8, -4], fl: [10, 4], ba: [-6, -2], fa: [90, 95] },
     shield: { lean: 6, bl: [-14, -6], fl: [18, 6], ba: [25, 150], fa: [60, 100] },
     bash: { lean: 25, bl: [-30, -20], fl: [30, 6], ba: [25, 150], fa: [80, 95] },
+    rushW: { lean: -20, bl: [-30, -50], fl: [42, -8], ba: [-60, -40], fa: [-80, -50] },
+    rushW2: { lean: -22, dy: 1, bl: [-34, -56], fl: [30, -4], ba: [-70, -50], fa: [-70, -40] },
+    stumble: { lean: 30, bl: [50, -30], fl: [72, 10], ba: [40, 10], fa: [60, 20], face: 'hurt' },
+    cableW: { lean: -14, bl: [-14, -6], fl: [18, 6], ba: [30, 150], fa: [-80, -40] },
+    cableF: { lean: 14, bl: [-16, -6], fl: [20, 6], ba: [25, 150], fa: [88, 92] },
     slam: { air: true, hy: 18, lean: 10, bl: [-10, -20], fl: [20, 10], ba: [170, 190], fa: [165, 185] },
   };
   // generated cycles: run0..7, sprint0..7, walk0..7
