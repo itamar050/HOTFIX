@@ -19,7 +19,13 @@
       for (const e of w.enemies) if (e !== except && !e.isBoss && e.isAttacking()) n++;
       return n;
     },
-    free(w, e) { return this.attackers(w, e) < this.MAX; },
+    // heavy hitters (Brutes) take turns: only one of them winds up at a time, so two of them
+    // can't sandwich the player with 12-damage bashes
+    free(w, e) {
+      if (this.attackers(w, e) >= this.MAX) return false;
+      if (e && e.heavy) for (const o of w.enemies) if (o !== e && o.heavy && !o.isBoss && o.isAttacking()) return false;
+      return true;
+    },
     // regular enemies alive in an arena (mini blobs and dying enemies do not count)
     alive(w, arena) {
       let n = 0;
@@ -482,7 +488,7 @@
   class Brute extends Enemy {
     constructor(x, y) {
       super(x, y, { hp: 42, name: 'FIREWALL', style: 'brute', score: 400, speed: 0.55, w: 18, h: 44, kbMul: 0.5 });
-      this.atkStates = ['windup', 'bash'];
+      this.atkStates = ['windup', 'bash']; this.heavy = true;
       this.poses = { idle: 'shield', walk: () => 'march' + (Math.floor(G.frame / 8) % 8), windup: 'shield', bash: 'bash', recover: 'stun' };
       this.debris = [G.C.orange, '#4a4a5c', G.C.yellow]; this.bitColor = G.C.orange;
     }

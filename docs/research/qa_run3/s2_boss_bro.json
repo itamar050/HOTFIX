@@ -1,0 +1,177 @@
+{
+  "stage": 2,
+  "stageName": "SERVER FARM",
+  "boss": true,
+  "hero": "bro",
+  "difficulty": "default",
+  "seed": 1,
+  "outcome": "clear",
+  "cleared": true,
+  "simSeconds": 23.3,
+  "wallSeconds": 0.3,
+  "totalWallSeconds": 3.7,
+  "attempts": 1,
+  "gameovers": [],
+  "deaths": [],
+  "arenas": [],
+  "boss_fight": {
+    "attempt": 1,
+    "start": 137,
+    "startT": 2.3,
+    "name": "RACK-9000",
+    "type": "rack",
+    "end": null,
+    "seconds": 15.5,
+    "defeated": true,
+    "minPlayerHp": 66,
+    "hpFrac": 0
+  },
+  "arenaDefs": [],
+  "bossArenaX0": null,
+  "maxAttackers": 0,
+  "maxAttackersAt": null,
+  "attackerHist": {
+    "0": 1396
+  },
+  "fps": {
+    "rafFps": 59.9,
+    "simStepsPerSec": 57.5,
+    "frameMsAvg": 0.44,
+    "frameMsP95": 1.2,
+    "frameMsMax": 2.7,
+    "headroomFps": 2273
+  },
+  "softlockCandidates": [],
+  "maxX": 4152,
+  "levelWidth": 4160,
+  "minHp": 66,
+  "errors": [],
+  "botErrors": [],
+  "events": [
+    {
+      "t": 0,
+      "msg": "boss setup",
+      "x": 3920,
+      "arenaX0": 3840
+    },
+    {
+      "t": 2.3,
+      "msg": "boss fight starts",
+      "boss": "rack"
+    },
+    {
+      "t": 17.8,
+      "msg": "boss defeated",
+      "s": 15.5
+    },
+    {
+      "t": 23.3,
+      "msg": "stage clear"
+    }
+  ],
+  "stats": {
+    "kos": 0,
+    "score": 8900,
+    "maxCombo": 15,
+    "lives": 3,
+    "hp": 66
+  },
+  "actions": {
+    "jumps": 0,
+    "dashes": 4,
+    "attacks": 106,
+    "specials": 2
+  },
+  "screenshots": [],
+  "gif": null,
+  "trace": [
+    {
+      "t": 2,
+      "x": 4152,
+      "y": 208,
+      "hp": 120,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 4,
+      "x": 4056,
+      "y": 208,
+      "hp": 112,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 6,
+      "x": 4018,
+      "y": 208,
+      "hp": 104,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 8,
+      "x": 3998,
+      "y": 208,
+      "hp": 104,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 10,
+      "x": 4012,
+      "y": 208,
+      "hp": 96,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 12,
+      "x": 3972,
+      "y": 208,
+      "hp": 88,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 14,
+      "x": 3969,
+      "y": 208,
+      "hp": 78,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 16,
+      "x": 4152,
+      "y": 208,
+      "hp": 66,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 18,
+      "x": 3966,
+      "y": 208,
+      "hp": 66,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 20,
+      "x": 3964,
+      "y": 208,
+      "hp": 66,
+      "lives": 3,
+      "lock": true
+    },
+    {
+      "t": 22,
+      "x": 3964,
+      "y": 208,
+      "hp": 66,
+      "lives": 3,
+      "lock": true
+    }
+  ]
+}
