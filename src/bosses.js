@@ -74,7 +74,7 @@
       };
       this.summoned = false;
     }
-    canStun() { return ['idle', 'walk', 'dazed', 'jabW', 'slamLand', 'taunt'].includes(this.state); }
+    canStun() { return ['idle', 'walk', 'dazed', 'slamLand', 'taunt'].includes(this.state); }
     counter(w) { this.setState('slamW'); this.say(w, 'BACK OFF!'); }
     ai(w) {
       const p = w.player, d = p.x - this.x, ad = Math.abs(d), fast = this.hp < this.maxHp / 2;
@@ -84,7 +84,7 @@
         case 'idle':
           this.vx = U.approach(this.vx, 0, 0.3); this.face = Math.sign(d) || this.face;
           if (p.state === 'dead') break;
-          if (this.t > (fast ? 22 : 40)) {
+          if (this.t > (fast ? 12 : 20)) {
             if (!this.summoned && fast) { this.setState('summon'); break; }
             const r = Math.random();
             if (ad < 44 && r < 0.45) this.setState('jabW');
@@ -102,7 +102,7 @@
         case 'jab':
           this.vx = U.approach(this.vx, 0, 0.2);
           if (this.t < 8 && !this.hitDone && this.hitPlayer(w, this.front(4, -48, 28, 16), { dmg: 10, kb: 3, kby: -3, knock: true })) this.hitDone = true;
-          if (this.t >= 22) { this.hitDone = false; this.setState('idle'); }
+          if (this.t >= 18) { this.hitDone = false; this.setState('idle'); }
           break;
         case 'chargeW':
           this.vx = 0; this.face = Math.sign(d) || this.face; this.telegraph = true;
@@ -118,7 +118,7 @@
             w.shake(8); G.Audio.sfx('heavy'); w.fx.burst(this.x + this.face * 10, this.y - 30, 12, ['#ffffff', C.yellow], 3);
           }
           break;
-        case 'dazed': this.vx = U.approach(this.vx, 0, 0.15); if (this.t >= (fast ? 70 : 90)) this.setState('idle'); break;
+        case 'dazed': this.vx = U.approach(this.vx, 0, 0.15); if (this.t >= (fast ? 50 : 65)) this.setState('idle'); break;
         case 'buzz':
           this.vx = 0; this.face = Math.sign(d) || this.face;
           if (this.t % 24 === 12 && this.t < 24 * (fast ? 4 : 3)) {
@@ -138,7 +138,7 @@
             if (U.overlap(this.front(-20, -20, 40, 20), p.hurtbox())) p.takeHit({ dmg: 12, kb: 3, kby: -4, knock: true, dir: Math.sign(d) || 1, from: this }, w);
           }
           break;
-        case 'slamLand': if (this.t >= 34) this.setState('idle'); break;
+        case 'slamLand': if (this.t >= 22) this.setState('idle'); break;
         case 'summon':
           this.vx = 0;
           if (this.t === 1) { this.summoned = true; this.say(w, "LET'S CIRCLE BACK WITH THE TEAM!"); G.Audio.sfx('roar'); }
@@ -408,7 +408,7 @@
       this.spin += rage ? 0.08 : 0.04;
       const hover = (tx, ty, k = 0.04) => { this.vx = U.clamp((tx - this.x) * k, -2.5, 2.5); this.vy = U.clamp((ty - this.y) * k, -2.5, 2.5); };
       const floatY = A.gy - 96 + Math.sin(this.t / 30) * 8;
-      if (this.phase === 1 && this.hp <= this.maxHp / 2 && this.state !== 'rage') { this.phase = 2; this.setState('rage'); }
+      if (this.phase === 1 && this.hp <= this.maxHp / 2 && this.state !== 'rage') { this.phase = 2; this.setState('rage'); G.dropAt(w, mid, A.gy - 30, 'coffee'); }
       switch (this.state) {
         case 'intro': hover(mid, A.gy - 96, 0.03); break;
         case 'rage':
@@ -419,7 +419,7 @@
         case 'idle':
           hover(mid + Math.sin(this.t / 60) * 100, floatY);
           if (rage && this.t % 50 === 25) w.add(new G.FallingHazard(U.clamp(p.x + U.randi(-30, 30), A.x0 + 10, A.x1 - 10), w, { warn: 36, dmg: 8, spr: G.Art.proj.byte() }));
-          if (p.state === 'dead' || this.t < (rage ? 40 : 60)) break;
+          if (p.state === 'dead' || this.t < (rage ? 26 : 36)) break;
           if (this.attacks >= 2) { this.attacks = 0; this.setState('openW'); break; }
           this.attacks++;
           this.setState(['ring', 'beams', 'ring', 'minions', 'beams'][this.cycle++ % 5]);
@@ -436,7 +436,7 @@
             }
             G.Audio.sfx('shoot');
           }
-          if (this.t >= gap * volleys + 20) this.setState('idle');
+          if (this.t >= gap * volleys + 12) this.setState('idle');
           break;
         }
         case 'beams': {
@@ -448,13 +448,13 @@
             w.fx.text(this.x, this.y - 60, low ? 'JUMP!' : 'DUCK!', C.cyan, 30);
             G.Audio.sfx('warn');
           }
-          if (this.t >= gap * n + 20) this.setState('idle');
+          if (this.t >= gap * n + 12) this.setState('idle');
           break;
         }
         case 'minions':
           hover(this.x, floatY);
           if (this.t === 20) { w.spawnArena('drone', 'L'); w.spawnArena('drone', 'R'); G.Audio.sfx('glitch'); }
-          if (this.t >= 50) this.setState('idle');
+          if (this.t >= 40) this.setState('idle');
           break;
         case 'openW':
           hover(U.clamp(p.x, A.x0 + 60, A.x1 - 60), A.gy - 28, 0.05);
