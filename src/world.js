@@ -27,6 +27,7 @@
       this.dialog = null; this.boss = null; this.bossArena = null; this.cutscene = false;
       this.lastEnemy = null; this.lastEnemyT = 0; this.checkpoints = []; this.result = null;
       this.readyT = 90; this.kos = 0;
+      this.dmgTaken = 0; this.tipQ = []; this.tipCur = null; this.tipT = 0; this._tp = null; this._php = 0; this._pow = 0;
       const styles = new Set([G.Art.hero(), 'bot', 'manager']);
       for (const sp of this.level.spawns) if (sp.ch === 'f') styles.add('brute');
       for (const a of def.arenas || []) for (const wv of a.waves) for (const s of wv) if (s.startsWith('brute')) styles.add('brute');
@@ -105,7 +106,47 @@
     }
 
     // ---- services used by entities --------------------------------------------------------
-    shake(n) { this.shakeMag = Math.max(this.shakeMag, n); this.shakeT = Math.max(this.shakeT, 8 + n); }
+    shake(n) {
+      if (G.store.get('reduceShake', false)) n = Math.min(2, n / 2); // reduced: half, capped at 2
+      this.shakeMag = Math.max(this.shakeMag, n); this.shakeT = Math.max(this.shakeT, 8 + n);
+    }
+    // ---- first-time tips: w.tip(id, text) shows a banner once per id (per run, and remembered in localStorage)
+    tip(id, text) {
+      if (!G.store.get('tips', true)) return;
+      const ses = G.session || (G.session = {});
+      const seen = ses.tips || (ses.tips = {});
+      if (seen[id]) return;
+      const old = G.store.get('tipsSeen', []);
+      if (old.includes(id)) { seen[id] = 1; return; }
+      seen[id] = 1;
+      G.store.set('tipsSeen', old.concat(id));
+      if (this.tipQ.length < 3) this.tipQ.push(text);
+    }
+    updateTips() {
+      if (this.tipCur) { if (--this.tipT <= 0) this.tipCur = null; }
+      else if (this.tipQ.length) { this.tipCur = this.tipQ.shift(); this.tipT = 190; }
+      const p = this.player;
+      // damage taken (for the stage grade): hp lost that is not the special's owed cost
+      if (p !== this._tp) { if (this._tp) this.dmgTaken += Math.max(0, this._php); this._tp = p; this._php = p.hp; this._pow = p.owed; }
+      else {
+        const d = this._php - p.hp, cost = Math.max(0, p.owed - this._pow);
+        if (d > 0) this.dmgTaken += Math.max(0, d - cost);
+        this._php = p.hp; this._pow = p.owed;
+      }
+      if (this.readyT > 0 || this.cutscene || p.state === 'dead') return;
+      for (const e of this.enemies) {
+        if (e.dead || !e.active || e.dying || e.isBoss) continue;
+        const dx = Math.abs(e.x - p.x), dy = Math.abs(e.y - p.y);
+        if (dy > 30) continue;
+        if (e.type === 'blob' && dx < 90) this.tip('low', 'LOW ENEMY: DOWN + ATTACK = LOW KICK, TWICE = SWEEP');
+        else if (dx < 70) this.tip('attack', 'X = ATTACK. KEEP PRESSING FOR A COMBO');
+        if (dx < 40 && ['hurt', 'stun'].includes(e.state) && e.canGrab && e.canGrab()) this.tip('grab', 'STAGGERED? WALK INTO THEM TO GRAB. ATTACK = KNEE');
+      }
+      if ((p.ground === 'oneway' || p.ground === 'plat') && p.onGround) this.tip('drop', 'DOWN + JUMP DROPS THROUGH THIN PLATFORMS');
+      if (p.meter >= 100) this.tip('special', 'METER FULL! C = HOTFIX SPECIAL BLAST');
+      if (p.owed > 0) this.tip('owed', 'PURPLE BAR = HEALTH YOU OWE. WIN IT BACK BY LANDING HITS');
+      if (p.overclock > 0) this.tip('oc', 'OC = OVERCLOCK: FASTER MOVEMENT FOR A WHILE');
+    }
     hitstop(n) { this.freeze = Math.max(this.freeze, n); }
     // ---- hit feel + juggle budget (called by the player for every hit that lands) ------------
     // Call before takeHit: remembers whether the enemy was airborne and resets its juggle
@@ -272,6 +313,7 @@
       if (this.shakeT > 0) this.shakeT--; else this.shakeMag = 0;
       if (this.flash > 0) this.flash--;
       if (this.goT > 0) this.goT--;
+      this.updateTips();
 
       // boss intro: wait, then dialog, then fight
       if (this.bossIntroT > 0 && --this.bossIntroT === 0) {
@@ -387,7 +429,11 @@
       this.fx.draw(ctx);
       this.player.drawQuip(ctx);
       ctx.restore();
-      if (this.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${this.flash / 10})`; ctx.fillRect(0, 0, W, H); }
+      if (this.flash > 0) {
+        // REDUCE FLASH: a brief dim tint instead of a white screen flash
+        ctx.fillStyle = G.store.get('reduceFlash', false) ? `rgba(20,12,40,${Math.min(0.3, this.flash / 10 * 0.3)})` : `rgba(255,255,255,${this.flash / 10})`;
+        ctx.fillRect(0, 0, W, H);
+      }
       this.drawHUD(ctx);
       if (this.dialog) this.drawDialog(ctx);
     }
@@ -444,11 +490,22 @@
         F.draw(ctx, e.name, 132, 3, C.white, { shadow: C.ink });
         this.drawBar(ctx, 132, 12, 60, 4, e.hp / e.maxHp, C.orange);
       }
-      // boss bar
+      // boss bar: top of the screen, under the player's bars
       if (this.boss && this.boss.state !== 'intro' && !this.boss.gone) {
         const b = this.boss;
-        F.draw(ctx, b.name, 60, H - 20, C.white, { shadow: C.ink });
-        this.drawBar(ctx, 60, H - 11, 200, 6, b.hp / b.maxHp, (G.frame >> 4) % 2 && b.hp < b.maxHp / 4 ? C.orange : C.red);
+        F.draw(ctx, b.name, 24, 25, C.white, { shadow: C.ink, outline: true });
+        this.drawBar(ctx, 24, 35, 220, 6, b.hp / b.maxHp, (G.frame >> 4) % 2 && b.hp < b.maxHp / 4 ? C.orange : C.red);
+      }
+      // tip banner (non-blocking, bottom)
+      if (this.tipCur && !this.dialog) {
+        const lines = F.wrap(this.tipCur, 46), bw = Math.max(...lines.map((l) => F.width(l))) + 12, bh = lines.length * 10 + 6;
+        const bx = Math.round((W - bw) / 2), by = H - bh - 6, a = Math.min(1, this.tipT / 15, (190 - this.tipT) / 10 + 0.3);
+        ctx.save(); ctx.globalAlpha = Math.max(0, a);
+        ctx.fillStyle = C.white; ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+        ctx.fillStyle = C.ink; ctx.fillRect(bx, by, bw, bh);
+        F.draw(ctx, 'TIP', bx + 3, by - 5, C.cyan, { shadow: C.ink, outline: true });
+        lines.forEach((l, i) => F.draw(ctx, l, W / 2, by + 4 + i * 10, C.white, { align: 'center', shadow: C.navy }));
+        ctx.restore();
       }
       // GO arrow
       if (this.goT > 0 && (this.goT >> 3) % 2) {

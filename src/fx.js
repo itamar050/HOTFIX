@@ -76,7 +76,7 @@ G.FX = class {
           pen.ring(x, y, r, p.col, t < 0.6 ? 2 : 1);
           break;
         }
-        case 'text': G.Font.draw(ctx, p.str, x, y, (p.life < 10 && p.life % 2) ? G.C.ink : p.col, { align: 'center', shadow: G.C.ink }); break;
+        case 'text': G.Font.draw(ctx, p.str, x, y, (p.life < 10 && p.life % 2) ? G.C.ink : p.col, { align: 'center', shadow: G.C.ink, outline: true }); break;
         case 'ghost': G.Gfx.draw(ctx, p.spr, x, y, p.flip, 0.5 * (p.life / p.max)); break;
       }
     }
