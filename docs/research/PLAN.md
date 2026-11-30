@@ -43,12 +43,26 @@ feedback: `panel_batch1/` (casual, veteran, speedrunner, newcomer).
 Weapons from breakables (cable whip, keyboard club, thrown USB stick), tier-2 enemy variants,
 throwing enemies into hazards, remaining new enemies.
 
-## Batch 3: stages
+## Batch 2 result (v1.4.0)
+QA run 3: all stage and boss runs clear, no errors, max 2 attackers; stage 4 costs the bot a life
+to a Brute (interrupted Brutes attack again after a bug fix). Panel round 2: `panel_batch2/feedback.md`.
+Its consensus moved bosses ahead of stage set pieces.
+
+## Batch 3 (now): bosses + panel fixes
+- **Bosses** (bosses.js, one developer): per boss one arena-changing move + a desperation move
+  at ~25% HP with a >= 1 s punish window; Chad gets a punish window a careful bot can use and a
+  reason to fear him; N.E.X.U.S.: shorter (bot fight grew to 50-63 s in v1.4.0; aim 35-45 s),
+  fairer for Code Girl (min HP 12), visible heal between phases.
+- **Panel fixes** (scenes.js/world.js HUD/enemies.js drawing, another developer): par times
+  for stages 3-4 tightened toward bot time +10-25%; best grade per stage on stage select;
+  "!" icon and TIP banner readable at small window sizes; in-game explanation of grab.
+
+## Batch 4: stages (moved after bosses)
 One set piece per stage (stage 2 elevator fight, stage 3 Packet Rush auto-scroll, stage 4
 Rollback gauntlet), mid-bosses in stages 2-4, a Bug Bash bonus stage, varied arena beats,
 wave composition that escalates by mix rather than count.
 
-## Batch 4: bosses
+## Batch 4b: boss notes (now in batch 3)
 Veteran panel: an arena-changing move per boss + desperation move, Chad too easy.
 One gimmick each, punish window >= 1 s, phases that change behaviour, a desperation move at ~25%
 HP; per-boss changes from `levels_enemies_bosses.md`; N.E.X.U.S. third "root access" beat.
