@@ -48,7 +48,12 @@ QA run 3: all stage and boss runs clear, no errors, max 2 attackers; stage 4 cos
 to a Brute (interrupted Brutes attack again after a bug fix). Panel round 2: `panel_batch2/feedback.md`.
 Its consensus moved bosses ahead of stage set pieces.
 
-## Batch 3 (now): bosses + panel fixes
+## Batch 3 (done = v1.5.0): bosses + panel fixes
+Result: QA run 4, all 8 stage runs clear, 0 errors; boss fights for the bot: Chad ~9-10 s,
+RACK ~12 s, SPAGHETTI ~16-19 s, N.E.X.U.S. ~39-42 s (was 50-63 s). Fixed a telegraph flag that
+stayed stuck on SPAGHETTI/N.E.X.U.S.; floating texts no longer print on top of each other.
+Open: stage 4 arena 2 still costs the bot a life to a Brute bash.
+
 - **Bosses** (bosses.js, one developer): per boss one arena-changing move + a desperation move
   at ~25% HP with a >= 1 s punish window; Chad gets a punish window a careful bot can use and a
   reason to fear him; N.E.X.U.S.: shorter (bot fight grew to 50-63 s in v1.4.0; aim 35-45 s),

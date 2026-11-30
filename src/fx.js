@@ -32,7 +32,17 @@ G.FX = class {
     }
   }
   ring(x, y, r, col, life = 18) { this.add({ k: 'ring', x, y, r0: 2, r, life, max: life, col }); }
-  text(x, y, str, col = G.C.white, life = 50) { this.add({ k: 'text', x, y, vy: -0.6, str, col, life, max: life }); }
+  // floating text; a new one moves up above any text already showing at that spot, so callouts
+  // (boss lines, combo ranks, 'SHIP IT!') never print on top of each other
+  text(x, y, str, col = G.C.white, life = 50) {
+    const w = str.length * 6 + 8;
+    for (let tries = 0; tries < 6; tries++) {
+      const hit = this.list.some((p) => p.k === 'text' && Math.abs(p.y - y) < 9 && Math.abs(p.x - x) < (w + p.str.length * 6) / 2);
+      if (!hit) break;
+      y -= 10;
+    }
+    this.add({ k: 'text', x, y, vy: -0.6, str, col, life, max: life });
+  }
   ghost(spr, x, y, flip, col = G.C.cyan, life = 12) { this.add({ k: 'ghost', spr: G.Gfx.tinted(spr, col), x, y, flip, life, max: life }); }
   shock(x, y, dir) { // ground shockwave puff
     for (let i = 0; i < 6; i++) this.add({ k: 'dust', x, y: y - 2, vx: dir * G.u.rand(1, 3), vy: -G.u.rand(0.2, 1), life: 20, max: 20, r: 3 });
