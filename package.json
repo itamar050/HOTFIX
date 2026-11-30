@@ -1,7 +1,7 @@
 {
   "name": "hotfix",
   "productName": "HOTFIX",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "HOTFIX! Nexus Meltdown - a 16-bit style beat 'em up / platformer",
   "main": "desktop/main.js",
   "private": true,
