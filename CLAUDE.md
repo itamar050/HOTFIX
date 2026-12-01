@@ -1,5 +1,7 @@
 # Notes for Claude: HOTFIX! Nexus Meltdown
 
+**Start here: `docs/HANDOVER.md`** (state, open issues, next steps, team process).
+
 **Current direction (late Nov 2026): POLISH THE WEB GAME** (`index.html` + `src/*.js`). The user gave up
 on 16-bit art. Reference: the "Top 30 greatest beat 'em ups" canon (principles only, everything
 original). Plan + research: `docs/research/PLAN.md` (5 batches; batches 1-3 done = v1.3.0-v1.5.0),
